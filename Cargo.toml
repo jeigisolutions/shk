@@ -1,6 +1,6 @@
 [package]
 name = "shk"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Shrink — semantic CLI output extractor for coding agents"
