@@ -2,7 +2,7 @@ pub mod parser;
 
 use serde::Serialize;
 
-use crate::gh::parser::{parse_pr_checks, parse_run_list, parse_run_view};
+use crate::gh::parser::{parse_pr_checks, parse_run_view};
 use crate::schema::to_json;
 use crate::util::{
     emit_json, fallback_error_msg, has_help_flag, insert_flags_at, spawn_or_emit_fail,
@@ -11,7 +11,6 @@ use crate::util::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GhMode {
     PrChecks,
-    RunList,
     RunView,
 }
 
@@ -19,9 +18,6 @@ impl GhMode {
     fn json_fields(self) -> &'static str {
         match self {
             Self::PrChecks => "name,state,bucket,workflow",
-            Self::RunList => {
-                "databaseId,displayTitle,workflowName,status,conclusion,headBranch,event"
-            }
             Self::RunView => "databaseId,displayTitle,workflowName,status,conclusion,jobs",
         }
     }
@@ -44,7 +40,6 @@ pub fn detect_gh_mode(args: &[String]) -> Option<GhMode> {
 
     let mode = match (args[0].as_str(), args[1].as_str()) {
         ("pr", "checks") => GhMode::PrChecks,
-        ("run", "list") => GhMode::RunList,
         ("run", "view") => GhMode::RunView,
         _ => return None,
     };
@@ -86,7 +81,6 @@ fn build_gh_args(args: &[String], mode: GhMode) -> Vec<String> {
 fn render_mode(mode: GhMode, stdout: &str, pretty: bool) -> Result<String, String> {
     match mode {
         GhMode::PrChecks => parse_pr_checks(stdout).map(|r| to_json(&r, pretty)),
-        GhMode::RunList => parse_run_list(stdout).map(|r| to_json(&r, pretty)),
         GhMode::RunView => parse_run_view(stdout).map(|r| to_json(&r, pretty)),
     }
 }
@@ -159,10 +153,7 @@ mod tests {
             detect_gh_mode(&str_vec(&["pr", "checks", "42"])),
             Some(GhMode::PrChecks)
         );
-        assert_eq!(
-            detect_gh_mode(&str_vec(&["run", "list", "-L", "10"])),
-            Some(GhMode::RunList)
-        );
+        assert!(detect_gh_mode(&str_vec(&["run", "list", "-L", "10"])).is_none());
         assert_eq!(
             detect_gh_mode(&str_vec(&["run", "view", "12345"])),
             Some(GhMode::RunView)

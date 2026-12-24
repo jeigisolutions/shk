@@ -68,6 +68,16 @@ The command determines which fields appear in the JSON report. For example, `shk
 - **Exit codes.** When a wrapped command exits normally, `shk` forwards its exit code. Each captured output stream has a 64 MiB safety limit. Exceeding it stops the command and reports a capture failure with exit code 127.
 - **Scope.** Tool versions and output flags affect what the parser sees. The wrapper cannot recover text that a tool omits or shortens. It reads Vitest report files up to 64 MiB and falls back to inline output if the file is larger.
 
+### Reading ESLint diagnostics
+
+SHK groups errors and warnings separately by rule and exact message. Each group lists every distinct location in `file:line:column` order, using the coordinates ESLint supplies. If a location repeats, `count` gives the total number of occurrences.
+
+```json
+{"errors":[{"rule":"no-console","msg":"Unexpected console statement.","locations":["a.js:1:1","a.js:1:17","b.js:1:1"]}]}
+```
+
+A clean run prints `no error`. A run that exceeds `--max-warnings` keeps the warnings, ESLint’s explanation and the failing exit code.
+
 ### Reading a pytest failure
 
 Failing pytest runs put counts and `failures` at the top level. The test ID includes the filename. A separate `file` appears when the failure points elsewhere, such as a fixture in `conftest.py`.
@@ -80,7 +90,7 @@ Passing runs keep `status` and `totals`, including `duration_s`. The process exi
 
 ### When you need the original output
 
-Commands such as `rg`, `cat`, `git diff`, `git show`, `gh pr list`, `gh pr view`, `gh issue list` and `gh issue view` pass through unchanged. For example, a search may depend on the very last match. The shell hook also skips pipelines, redirections and most command chains. It recognizes a single leading `cd <dir> &&` and common runner forms listed below.
+Commands such as `rg`, `cat`, `git diff`, `git show`, `tsc`, `gh run list`, `gh pr list`, `gh pr view`, `gh issue list` and `gh issue view` pass through unchanged. For example, a search may depend on the very last match. The shell hook also skips pipelines, redirections and most command chains. It recognizes a single leading `cd <dir> &&` and common runner forms listed below.
 
 For the complete log of a supported command, run it directly in a terminal without the agent hook. Optional [CLI hygiene rules](integrations/CLI_HYGIENE.md) are available through `shk init --all`.
 
@@ -90,13 +100,13 @@ For the complete log of a supported command, run it directly in a terminal witho
 |---|---|---|---|
 | **Rust** | `cargo check\|c`, `cargo build\|b`, `cargo clippy`, `cargo doc`, `cargo test\|t`, `cargo nextest run`, `cargo fmt --check`, `cargo deny check` | `env VAR=VAL`, full paths, `cd &&` | `--message-format=json`, `--format json`, `libtest`/nextest, rustfmt diff |
 | **Python** | `pytest`, `ruff check`, `pyright`, `basedpyright` | `uv run [flags]`, `python -m`, `python3 -m` | `--tb=short -r fE`, `--output-format=json`, `--outputjson` |
-| **JS / TS** | `tsc`, `eslint`, `vitest run`, `jest`, `node --test` | `npx`, `pnpm exec`, `yarn`, `bunx` | `--pretty false`, `--format json`, `--reporter=json`, `--json`, TAP |
+| **JS / TS** | `eslint`, `vitest run`, `jest`, `node --test` | `npx`, `pnpm exec`, `yarn`, `bunx` | `--format json`, `--reporter=json`, `--json`, TAP |
 | **Xcode / Swift** | `xcodebuild build\|test\|build-for-testing\|test-without-building\|analyze\|archive`, `swift build\|test` | `env VAR=VAL`, full paths | Swift/Clang diagnostics + XCTest / Swift Testing |
 | **Docker** | `docker build`, `docker buildx build`, `docker compose build` | `env VAR=VAL`, full paths | BuildKit `--progress=plain` |
 | **Terraform / OpenTofu** | `terraform\|tofu validate`, `plan`, `apply -auto-approve` | `-chdir=<dir>`, `env VAR=VAL`, full paths | Native `-json` streaming NDJSON |
 | **Ansible** | `ansible-playbook` | `uv run [flags]`, `env VAR=VAL`, full paths | `ANSIBLE_STDOUT_CALLBACK=json` |
 | **Kubernetes** | `kubectl get`, `kubectl apply`, `kubectl rollout status` | `-n`, `--context`, `--kubeconfig`, `env` | Native `-o json` + apply/rollout |
-| **GitHub CLI** | `gh pr checks`, `gh run list\|view` | `env VAR=VAL`, full paths | Native `--json <fields>` |
+| **GitHub CLI** | `gh pr checks`, `gh run view` | `env VAR=VAL`, full paths | Native `--json <fields>` |
 | **Git** | `git status`, `git log`, `git merge` | `git -C <dir>` | `--porcelain=v2 --branch`, delimited format |
 
 ## Benchmarks

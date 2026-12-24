@@ -29,8 +29,8 @@
     {
       "id": "js",
       "label": "js/ts",
-      "summary": "tsc | eslint | vitest run | jest | node --test",
-      "binaries": ["tsc", "eslint", "vitest", "jest", "node"],
+      "summary": "eslint | vitest run | jest | node --test",
+      "binaries": ["eslint", "vitest", "jest", "node"],
       "runners": ["npx", "bunx", "pnpm", "yarn"]
     },
     {
@@ -73,7 +73,7 @@
     {
       "id": "gh",
       "label": "gh",
-      "summary": "gh pr checks | run list|view",
+      "summary": "gh pr checks | run view",
       "binaries": ["gh"]
     }
   ]

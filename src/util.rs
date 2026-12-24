@@ -295,15 +295,24 @@ pub fn fallback_error_msg(stderr: &str, stdout: &str, default_msg: String) -> St
 pub fn group_warnings(
     items: Vec<(Option<String>, String, String, Option<u32>)>,
 ) -> Vec<WarningGroup> {
+    group_diagnostics(items.into_iter().map(|(code, msg, file, line)| {
+        let location = match line {
+            Some(l) if !file.is_empty() => format!("{file}:{l}"),
+            _ => file,
+        };
+        (code, msg, location)
+    }))
+}
+
+pub fn group_diagnostics(
+    items: impl IntoIterator<Item = (Option<String>, String, String)>,
+) -> Vec<WarningGroup> {
     let mut by_key: HashMap<(Option<String>, String), (usize, Vec<String>)> = HashMap::new();
-    for (code, msg, file, line) in items {
+    for (code, msg, location) in items {
         let entry = by_key.entry((code, msg)).or_insert_with(|| (0, Vec::new()));
         entry.0 += 1;
-        if !file.is_empty() {
-            entry.1.push(match line {
-                Some(l) => format!("{file}:{l}"),
-                None => file,
-            });
+        if !location.is_empty() {
+            entry.1.push(location);
         }
     }
 
@@ -322,7 +331,12 @@ pub fn group_warnings(
             }
         })
         .collect();
-    groups.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.msg.cmp(&b.msg)));
+    groups.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| a.msg.cmp(&b.msg))
+            .then_with(|| a.code.cmp(&b.code))
+    });
     groups
 }
 

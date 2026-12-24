@@ -150,14 +150,6 @@
       ],
       "cases": [
         {
-          "name": "tsc (immer)",
-          "pass_cmd": ["npx", "tsc", "--noEmit", "--skipLibCheck"],
-          "diagnostic": true,
-          "inject_append": { "file": "src/immer.ts", "text": "\nexport const _shkBadTs: number = 'oops';\n" },
-          "fail_cmd": ["npx", "tsc", "--noEmit", "--skipLibCheck"],
-          "fail_keys": ["errors"]
-        },
-        {
           "name": "vitest run (immer)",
           "pass_cmd": ["npx", "vitest", "run", "__tests__/base.js"],
           "inject_append": { "file": "__tests__/base.js", "text": "\ntest('shk injected vitest fail', () => { expect('immer').toBe('broken'); });\n" },
@@ -261,9 +253,9 @@
           "fail_keys": ["msg"]
         },
         {
-          "name": "gh run list / view (cli/cli)",
-          "pass_cmd": ["gh", "run", "list", "-R", "cli/cli", "-L", "10"],
-          "pass_keys": ["rows"],
+          "name": "gh run view (cli/cli)",
+          "pass_cmd": ["gh", "run", "view", "51371992518", "-R", "cli/cli"],
+          "pass_keys": ["id", "state"],
           "fail_cmd": ["gh", "run", "view", "999999999", "-R", "cli/cli"],
           "fail_keys": ["msg"]
         }

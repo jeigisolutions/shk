@@ -4,6 +4,8 @@ These are live measurements from December 2026. Head-to-head rows run the same t
 
 The recorded outputs below predate the change to retain full extracted values, warning groups and locations. Current reports can be larger. In particular, pytest now preserves the rendered comparison in `message` instead of assigning `actual` and `expected` by position. The original measurements and examples are preserved here for comparison.
 
+`tsc` passes through unchanged. ESLint groups matching errors and warnings separately and retains file, line and column when available.
+
 Clean diagnostic commands now return `no error` (9 bytes including the newline). Jest and Vitest failures omit known runner frames and report simple labeled comparisons once.
 
 ---
@@ -195,7 +197,7 @@ Toolchain: `ansible-core 2.21.2` (`localhost` local connection)
 
 ## 7. GitHub CLI (`gh`)
 
-SHK wraps `gh pr checks`, `gh run list` and `gh run view`. Pull request and issue lists and views now pass through unchanged.
+SHK wraps `gh pr checks` and `gh run view`. Workflow lists, pull request lists and views, and issue lists and views pass through unchanged.
 
 Date: **2026-12-23**  
 Toolchain: `gh v2.101.0` (live read-only queries against `rust-lang/cargo` and `cli/cli`)

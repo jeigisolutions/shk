@@ -1,15 +1,13 @@
 pub mod eslint;
 pub mod node_test;
-pub mod tsc;
 pub mod vitest;
 
 use std::env;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::js::eslint::parse_eslint_json;
+use crate::js::eslint::emit_eslint;
 use crate::js::node_test::parse_node_tap;
-use crate::js::tsc::parse_tsc_output;
 use crate::js::vitest::parse_jest_vitest_json;
 use crate::schema::{CheckReport, TestReport};
 use crate::util::{
@@ -18,14 +16,13 @@ use crate::util::{
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JsMode {
-    Tsc,
     Eslint,
     Vitest,
     Jest,
     NodeTest,
 }
 
-/// Detects JS/TS check & test tools (`tsc`, `eslint`, `vitest run`, `jest`, `node --test`)
+/// Detects JS/TS check & test tools (`eslint`, `vitest run`, `jest`, `node --test`)
 /// directly or via `npx`, `pnpm exec`, `pnpm dlx`, `bunx`, `yarn`.
 /// Returns `(mode, insert_idx)` where machine-readable flags can be injected into `args`.
 pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)> {
@@ -43,7 +40,7 @@ pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)>
         return Some((JsMode::NodeTest, test_idx + 1));
     }
 
-    let (tool, start_idx) = unwrap_js_runner(program, args, &["tsc", "eslint", "vitest", "jest"])?;
+    let (tool, start_idx) = unwrap_js_runner(program, args, &["eslint", "vitest", "jest"])?;
 
     let tool_args = &args[start_idx..];
     if has_help_or_version(tool_args)
@@ -55,17 +52,6 @@ pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)>
     }
 
     match tool {
-        "tsc" => {
-            if tool_args.iter().any(|a| {
-                matches!(
-                    a.as_str(),
-                    "--showConfig" | "--listFiles" | "--listFilesOnly" | "--init"
-                )
-            }) {
-                return None;
-            }
-            Some((JsMode::Tsc, start_idx))
-        }
         "eslint" => {
             if tool_args.iter().any(|a| {
                 matches!(a.as_str(), "-f" | "--format" | "--print-config")
@@ -142,15 +128,6 @@ pub fn run_js(
     let mut vitest_report_file: Option<TempReportFile> = None;
 
     match mode {
-        JsMode::Tsc => {
-            let has_pretty = args[insert_idx..]
-                .iter()
-                .any(|a| a == "--pretty" || a.starts_with("--pretty="));
-            if !has_pretty {
-                full_args.push("--pretty".to_string());
-                full_args.push("false".to_string());
-            }
-        }
         JsMode::Eslint => {
             full_args.push("--format".to_string());
             full_args.push("json".to_string());
@@ -172,11 +149,9 @@ pub fn run_js(
     full_args.extend_from_slice(&args[insert_idx..]);
 
     let Ok(captured) = (match mode {
-        JsMode::Tsc | JsMode::Eslint => {
-            spawn_or_emit_fail(program, env_vars, &full_args, pretty, |msg| {
-                CheckReport::fail_single(msg, 0.0)
-            })
-        }
+        JsMode::Eslint => spawn_or_emit_fail(program, env_vars, &full_args, pretty, |msg| {
+            CheckReport::fail_single(msg, 0.0)
+        }),
         JsMode::Vitest | JsMode::Jest | JsMode::NodeTest => {
             spawn_or_emit_fail(program, env_vars, &full_args, pretty, |msg| {
                 TestReport::fail_single(program, msg, 0.0)
@@ -188,25 +163,15 @@ pub fn run_js(
 
     let cwd = env::current_dir().ok();
     match mode {
-        JsMode::Tsc => {
-            let report = parse_tsc_output(
-                &captured.stdout,
-                &captured.stderr,
-                captured.exit_code,
-                captured.duration_s,
-                cwd.as_deref(),
-            );
-            report.emit(pretty);
-        }
         JsMode::Eslint => {
-            let report = parse_eslint_json(
+            emit_eslint(
                 &captured.stdout,
                 &captured.stderr,
                 captured.exit_code,
                 captured.duration_s,
                 cwd.as_deref(),
+                pretty,
             );
-            report.emit(pretty);
         }
         JsMode::Vitest | JsMode::Jest => {
             let report = parse_jest_vitest_json(
@@ -243,10 +208,7 @@ mod tests {
 
     #[test]
     fn detects_js_ts_tools_and_wrappers() {
-        assert_eq!(
-            detect_js_mode("tsc", &s(&["--noEmit"])),
-            Some((JsMode::Tsc, 0))
-        );
+        assert!(detect_js_mode("tsc", &s(&["--noEmit"])).is_none());
         assert_eq!(
             detect_js_mode("npx", &s(&["--no-install", "eslint", "src/"])),
             Some((JsMode::Eslint, 2))
@@ -270,7 +232,7 @@ mod tests {
         assert!(detect_js_mode("vitest", &s(&[])).is_none());
         assert!(detect_js_mode("vitest", &s(&["tests/"])).is_none());
         assert!(detect_js_mode("jest", &s(&["--watch"])).is_none());
-        assert!(detect_js_mode("tsc", &s(&["--watch"])).is_none());
+        assert!(detect_js_mode("npx", &s(&["tsc", "--noEmit"])).is_none());
         assert!(detect_js_mode("eslint", &s(&["--format", "stylish", "."])).is_none());
         assert!(detect_js_mode("node", &s(&["server.mjs"])).is_none());
     }

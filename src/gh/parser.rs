@@ -1,5 +1,5 @@
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CheckDetail {
@@ -24,19 +24,6 @@ pub struct ChecksSummary {
     pub failures: Vec<CheckDetail>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pending_checks: Vec<CheckDetail>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct RunListReport {
-    pub count: usize,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub workflow: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub branch: Option<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub cols: Vec<&'static str>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub rows: Vec<Vec<Value>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -96,28 +83,6 @@ fn distinct_title(v: &Value, workflow: Option<&str>) -> Option<String> {
     }
 }
 
-fn uniform_value<'a>(
-    mut iter: impl Iterator<Item = Option<&'a str>>,
-    len: usize,
-) -> Option<String> {
-    if len <= 1 {
-        return None;
-    }
-    let first = iter.next()??;
-    if iter.all(|item| item == Some(first)) {
-        Some(first.to_string())
-    } else {
-        None
-    }
-}
-
-fn opt_str_val(s: Option<String>) -> Value {
-    match s {
-        Some(v) => Value::String(v),
-        None => Value::String(String::new()),
-    }
-}
-
 fn record_check(
     summary: &mut ChecksSummary,
     bucket: &str,
@@ -170,78 +135,6 @@ pub fn parse_pr_checks(stdout: &str) -> Result<ChecksSummary, String> {
         record_check(&mut summary, &bucket, name, workflow, state);
     }
     Ok(summary)
-}
-
-pub fn parse_run_list(stdout: &str) -> Result<RunListReport, String> {
-    let val: Value = serde_json::from_str(stdout).map_err(|e| format!("invalid gh json: {e}"))?;
-    let arr = val
-        .as_array()
-        .ok_or_else(|| "expected JSON array".to_string())?;
-    if arr.is_empty() {
-        return Ok(RunListReport {
-            count: 0,
-            workflow: None,
-            branch: None,
-            cols: Vec::new(),
-            rows: Vec::new(),
-        });
-    }
-
-    let items: Vec<_> = arr
-        .iter()
-        .map(|item| {
-            let workflow = non_empty_str(item, "workflowName");
-            let title = distinct_title(item, workflow.as_deref());
-            (
-                item.get("databaseId").and_then(Value::as_u64).unwrap_or(0),
-                workflow,
-                title,
-                resolve_run_state(item),
-                non_empty_str(item, "headBranch"),
-                non_empty_str(item, "event"),
-            )
-        })
-        .collect();
-
-    let workflow = uniform_value(items.iter().map(|i| i.1.as_deref()), items.len());
-    let branch = uniform_value(items.iter().map(|i| i.4.as_deref()), items.len());
-    let has_title = items.iter().any(|i| i.2.is_some());
-
-    let mut cols = vec!["id", "state", "event"];
-    if workflow.is_none() {
-        cols.push("workflow");
-    }
-    if has_title {
-        cols.push("title");
-    }
-    if branch.is_none() {
-        cols.push("branch");
-    }
-
-    let rows = items
-        .into_iter()
-        .map(|(id, wf, title, state, br, event)| {
-            let mut row = vec![json!(id), Value::String(state), opt_str_val(event)];
-            if workflow.is_none() {
-                row.push(opt_str_val(wf));
-            }
-            if has_title {
-                row.push(opt_str_val(title));
-            }
-            if branch.is_none() {
-                row.push(opt_str_val(br));
-            }
-            row
-        })
-        .collect();
-
-    Ok(RunListReport {
-        count: arr.len(),
-        workflow,
-        branch,
-        cols,
-        rows,
-    })
 }
 
 pub fn parse_run_view(stdout: &str) -> Result<RunViewReport, String> {
@@ -320,32 +213,6 @@ mod tests {
         assert_eq!(r.skipped, 1);
         assert_eq!(r.failures[0].name, "clippy");
         assert_eq!(r.failures[0].workflow.as_deref(), Some("CI"));
-    }
-
-    #[test]
-    fn parses_run_list_and_hoists_common_workflow_and_branch() {
-        let raw = r#"[
-            {"databaseId":100,"displayTitle":"CI","workflowName":"CI","status":"completed","conclusion":"success","headBranch":"main","event":"push"},
-            {"databaseId":101,"displayTitle":"Fix tests","workflowName":"CI","status":"in_progress","conclusion":"","headBranch":"main","event":"pull_request"}
-        ]"#;
-        let r = parse_run_list(raw).unwrap();
-        assert_eq!(r.count, 2);
-        assert_eq!(r.workflow.as_deref(), Some("CI"));
-        assert_eq!(r.branch.as_deref(), Some("main"));
-        assert_eq!(r.cols, vec!["id", "state", "event", "title"]);
-        assert_eq!(
-            r.rows[0],
-            vec![json!(100), json!("success"), json!("push"), json!("")]
-        );
-        assert_eq!(
-            r.rows[1],
-            vec![
-                json!(101),
-                json!("in_progress"),
-                json!("pull_request"),
-                json!("Fix tests")
-            ]
-        );
     }
 
     #[test]
