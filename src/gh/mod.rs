@@ -2,10 +2,7 @@ pub mod parser;
 
 use serde::Serialize;
 
-use crate::gh::parser::{
-    parse_issue_list, parse_issue_view, parse_pr_checks, parse_pr_list, parse_pr_view,
-    parse_run_list, parse_run_view,
-};
+use crate::gh::parser::{parse_pr_checks, parse_run_list, parse_run_view};
 use crate::schema::to_json;
 use crate::util::{
     emit_json, fallback_error_msg, has_help_flag, insert_flags_at, spawn_or_emit_fail,
@@ -13,28 +10,19 @@ use crate::util::{
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GhMode {
-    PrList,
-    PrView,
     PrChecks,
     RunList,
     RunView,
-    IssueList,
-    IssueView,
 }
 
 impl GhMode {
     fn json_fields(self) -> &'static str {
         match self {
-            Self::PrList => "number,title,state,author,isDraft,headRefName",
-            Self::PrView => {
-                "number,title,state,author,headRefName,baseRefName,mergeable,statusCheckRollup"
-            }
             Self::PrChecks => "name,state,bucket,workflow",
             Self::RunList => {
                 "databaseId,displayTitle,workflowName,status,conclusion,headBranch,event"
             }
             Self::RunView => "databaseId,displayTitle,workflowName,status,conclusion,jobs",
-            Self::IssueList | Self::IssueView => "number,title,state,author,labels",
         }
     }
 }
@@ -55,13 +43,9 @@ pub fn detect_gh_mode(args: &[String]) -> Option<GhMode> {
     }
 
     let mode = match (args[0].as_str(), args[1].as_str()) {
-        ("pr", "list") => GhMode::PrList,
-        ("pr", "view") => GhMode::PrView,
         ("pr", "checks") => GhMode::PrChecks,
         ("run", "list") => GhMode::RunList,
         ("run", "view") => GhMode::RunView,
-        ("issue", "list") => GhMode::IssueList,
-        ("issue", "view") => GhMode::IssueView,
         _ => return None,
     };
 
@@ -101,13 +85,9 @@ fn build_gh_args(args: &[String], mode: GhMode) -> Vec<String> {
 
 fn render_mode(mode: GhMode, stdout: &str, pretty: bool) -> Result<String, String> {
     match mode {
-        GhMode::PrList => parse_pr_list(stdout).map(|r| to_json(&r, pretty)),
-        GhMode::PrView => parse_pr_view(stdout).map(|r| to_json(&r, pretty)),
         GhMode::PrChecks => parse_pr_checks(stdout).map(|r| to_json(&r, pretty)),
         GhMode::RunList => parse_run_list(stdout).map(|r| to_json(&r, pretty)),
         GhMode::RunView => parse_run_view(stdout).map(|r| to_json(&r, pretty)),
-        GhMode::IssueList => parse_issue_list(stdout).map(|r| to_json(&r, pretty)),
-        GhMode::IssueView => parse_issue_view(stdout).map(|r| to_json(&r, pretty)),
     }
 }
 
@@ -176,21 +156,6 @@ mod tests {
     #[test]
     fn detects_supported_gh_subcommands() {
         assert_eq!(
-            detect_gh_mode(&str_vec(&[
-                "pr",
-                "list",
-                "-R",
-                "rust-lang/cargo",
-                "-L",
-                "15"
-            ])),
-            Some(GhMode::PrList)
-        );
-        assert_eq!(
-            detect_gh_mode(&str_vec(&["pr", "view", "42"])),
-            Some(GhMode::PrView)
-        );
-        assert_eq!(
             detect_gh_mode(&str_vec(&["pr", "checks", "42"])),
             Some(GhMode::PrChecks)
         );
@@ -202,31 +167,25 @@ mod tests {
             detect_gh_mode(&str_vec(&["run", "view", "12345"])),
             Some(GhMode::RunView)
         );
-        assert_eq!(
-            detect_gh_mode(&str_vec(&["issue", "list", "--state", "open"])),
-            Some(GhMode::IssueList)
-        );
-        assert_eq!(
-            detect_gh_mode(&str_vec(&["issue", "view", "7"])),
-            Some(GhMode::IssueView)
-        );
     }
 
     #[test]
     fn skips_passthrough_flags_and_unsupported_subcommands() {
-        assert!(detect_gh_mode(&str_vec(&["pr", "list", "--json", "number"])).is_none());
-        assert!(detect_gh_mode(&str_vec(&["pr", "list", "--json=number"])).is_none());
-        assert!(detect_gh_mode(&str_vec(&["pr", "view", "1", "--jq", ".title"])).is_none());
-        assert!(
-            detect_gh_mode(&str_vec(&["pr", "view", "1", "--template", "{{.title}}"])).is_none()
-        );
-        assert!(detect_gh_mode(&str_vec(&["pr", "view", "1", "--web"])).is_none());
-        assert!(detect_gh_mode(&str_vec(&["pr", "view", "1", "-w"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "list", "-R", "org/repo"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["issue", "list", "--state", "open"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "view", "42"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["issue", "view", "7"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "checks", "--json", "number"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "checks", "--json=number"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "checks", "--jq", ".title"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "checks", "--template", "{{.title}}"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "checks", "--web"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "checks", "-w"])).is_none());
         assert!(detect_gh_mode(&str_vec(&["run", "view", "1", "--log"])).is_none());
         assert!(detect_gh_mode(&str_vec(&["run", "view", "1", "--log-failed"])).is_none());
         assert!(detect_gh_mode(&str_vec(&["pr", "checks", "1", "--watch"])).is_none());
-        assert!(detect_gh_mode(&str_vec(&["pr", "list", "--help"])).is_none());
-        assert!(detect_gh_mode(&str_vec(&["pr", "list", "-h"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "checks", "--help"])).is_none());
+        assert!(detect_gh_mode(&str_vec(&["pr", "checks", "-h"])).is_none());
         assert!(detect_gh_mode(&str_vec(&["api", "repos/cli/cli"])).is_none());
         assert!(detect_gh_mode(&str_vec(&["pr", "create", "--title", "x"])).is_none());
         assert!(detect_gh_mode(&str_vec(&["repo", "view"])).is_none());
@@ -234,19 +193,18 @@ mod tests {
 
     #[test]
     fn injects_json_fields_before_double_dash() {
-        let args = str_vec(&["pr", "list", "-R", "cli/cli", "-L", "5"]);
-        let built = build_gh_args(&args, GhMode::PrList);
+        let args = str_vec(&["pr", "checks", "42", "--", "more"]);
+        let built = build_gh_args(&args, GhMode::PrChecks);
         assert_eq!(
             built,
             str_vec(&[
                 "pr",
-                "list",
-                "-R",
-                "cli/cli",
-                "-L",
-                "5",
+                "checks",
+                "42",
                 "--json",
-                "number,title,state,author,isDraft,headRefName",
+                "name,state,bucket,workflow",
+                "--",
+                "more"
             ])
         );
     }

@@ -1,6 +1,6 @@
 # Shrink (`shk`) — Structured CLI Output for Coding Agents
 
-Use `shk` to get compact, structured JSON output on noisy dev commands (works alongside or without `PreToolUse` hooks).
+Use `shk` to get compact output on noisy dev commands (works alongside or without `PreToolUse` hooks).
 
 ## Rule
 
@@ -18,10 +18,11 @@ shk docker build | buildx build | compose build
 shk terraform | tofu validate | plan | apply -auto-approve
 shk ansible-playbook | uv run ansible-playbook
 shk kubectl get | apply | rollout status
-shk gh pr list|view|checks | run list|view | issue list|view
+shk gh pr checks | run list|view
 ```
 
 - Supports `env VAR=VAL ...`, full binary paths, and `git -C <dir>`.
-- Reports contain selected fields. Request `gh issue view 123 --json body` when you need the issue description.
-- For pytest, read `assertion` and `message` together. Do not assign expected and actual values from operand order. Check `totals.xfailed` and `totals.xpassed` when present.
-- Use `shk --pretty ...` for indented JSON. For raw logs, run the underlying command outside the agent hook.
+- A clean diagnostic command prints `no error`. Warnings, failures and test totals use JSON. Use `--pretty` for JSON on clean checks too.
+- For Jest and Vitest, read `expected` and `actual` when present. The `message` retains multiline comparisons and application frames.
+- For pytest, read `assertion` and `message` together. Do not assign expected and actual values from operand order. Read counts directly from the root on failure and from `totals` on success. Use `file` when present, otherwise read the path from the test ID.
+- For raw logs, run the underlying command outside the agent hook.

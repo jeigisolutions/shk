@@ -92,21 +92,13 @@ pub fn parse_jest_vitest_json(
                 } else {
                     a.title
                 };
-                let raw_msg = a.failure_messages.join("\n");
-                let clean = strip_ansi(&raw_msg);
-                let (expected, actual, stack_line) = extract_failure_details(&clean);
-                let line = a.location.and_then(|l| l.line).or(stack_line);
-
-                failures.push(TestFailure {
-                    test: test_name,
-                    file: file.clone(),
-                    line,
-                    assertion: None,
-                    actual,
-                    expected,
-                    message: (!clean.trim().is_empty()).then_some(clean),
-                    output: None,
-                });
+                failures.push(extract_failure(
+                    test_name,
+                    file.clone(),
+                    a.location,
+                    &a.failure_messages,
+                    cwd,
+                ));
             }
 
             // Suite failed to load/compile (syntax error, missing import) before running assertions
@@ -115,17 +107,13 @@ pub fn parse_jest_vitest_json(
                 && !suite.message.trim().is_empty()
             {
                 suite_errors += 1;
-                let clean = strip_ansi(&suite.message);
-                failures.push(TestFailure {
-                    test: file.clone().unwrap_or_else(|| "suite".to_string()),
+                failures.push(extract_failure(
+                    file.clone().unwrap_or_else(|| "suite".to_string()),
                     file,
-                    line: None,
-                    assertion: None,
-                    actual: None,
-                    expected: None,
-                    message: Some(clean),
-                    output: None,
-                });
+                    None,
+                    &[suite.message],
+                    cwd,
+                ));
             }
         }
 
@@ -214,48 +202,123 @@ fn extract_json_object(s: &str) -> Option<&str> {
     }
 }
 
-fn extract_failure_details(clean: &str) -> (Option<String>, Option<String>, Option<u32>) {
-    let mut expected = None;
-    let mut actual = None;
-    let mut stack_line = None;
-
-    for raw in clean.lines() {
-        let t = raw.trim();
-        if t.is_empty() {
-            continue;
-        }
-        if expected.is_none()
-            && let Some(val) = t.strip_prefix("Expected:")
-        {
-            let v = val.trim();
-            if !v.is_empty() {
-                expected = Some(v.to_string());
-            }
-        }
-        if actual.is_none()
-            && let Some(val) = t
-                .strip_prefix("Received:")
-                .or_else(|| t.strip_prefix("Actual:"))
-        {
-            let v = val.trim();
-            if !v.is_empty() {
-                actual = Some(v.to_string());
-            }
-        }
-        if stack_line.is_none() && t.starts_with("at ") {
-            stack_line = parse_stack_line(t);
-        }
-    }
-
-    (expected, actual, stack_line)
+/// A V8 frame has a source location, optionally wrapped in a function call.
+fn stack_location(line: &str) -> Option<(&str, u32)> {
+    let frame = line.trim().strip_prefix("at ")?;
+    let source = frame
+        .strip_suffix(')')
+        .and_then(|call| call.split_once(" (").map(|(_, path)| path))
+        .unwrap_or(frame);
+    let source = source.strip_prefix("async ").unwrap_or(source);
+    let (path_line, column) = source.rsplit_once(':')?;
+    column.parse::<u32>().ok()?;
+    let (path, line) = path_line.rsplit_once(':')?;
+    Some((
+        path.strip_prefix("file://").unwrap_or(path),
+        line.parse().ok()?,
+    ))
 }
 
-fn parse_stack_line(line: &str) -> Option<u32> {
-    // e.g. `at /repo/src/foo.test.ts:12:5)` or `at src/foo.test.ts:12:5`
-    let trimmed = line.trim_end_matches(')');
-    let (before_col, _col) = trimmed.rsplit_once(':')?;
-    let (_, line_str) = before_col.rsplit_once(':')?;
-    line_str.parse::<u32>().ok()
+fn runner_frame(path: &str) -> bool {
+    let path = path.replace('\\', "/");
+    let Some((_, module)) = path.rsplit_once("/node_modules/") else {
+        return false;
+    };
+    [
+        "jest-circus/",
+        "jest-runner/",
+        "jest-jasmine2/",
+        "@jest/core/",
+        "@vitest/runner/",
+        "vitest/dist/",
+    ]
+    .iter()
+    .any(|prefix| module.starts_with(prefix))
+}
+
+/// Only promote an adjacent pair of complete values at the end of the diagnostic.
+/// Multiline comparisons and diffs stay intact in the message.
+fn comparison(lines: &[&str]) -> Option<(String, String)> {
+    let [.., expected, actual] = lines else {
+        return None;
+    };
+    let expected = expected.trim().strip_prefix("Expected:")?.trim();
+    let actual = actual.trim();
+    let actual = actual
+        .strip_prefix("Received:")
+        .or_else(|| actual.strip_prefix("Actual:"))?
+        .trim();
+    if expected.is_empty() || actual.is_empty() {
+        return None;
+    }
+    Some((expected.to_owned(), actual.to_owned()))
+}
+
+fn extract_failure(
+    test: String,
+    file: Option<String>,
+    location: Option<Location>,
+    messages: &[String],
+    cwd: Option<&Path>,
+) -> TestFailure {
+    let mut result = TestFailure {
+        test,
+        file,
+        line: None,
+        actual: None,
+        expected: None,
+        assertion: None,
+        message: None,
+        output: None,
+    };
+    let mut retained = Vec::new();
+    for message in messages {
+        let clean = strip_ansi(message);
+        let mut lines: Vec<_> = clean.trim_end().lines().collect();
+        // Inspect only the stack suffix. Paths in a diff or arbitrary message are data.
+        let start = lines
+            .iter()
+            .rposition(|line| !line.trim_start().starts_with("at "))
+            .map_or(0, |i| i + 1);
+        let stack = lines.split_off(start);
+        while lines.last().is_some_and(|s| s.trim().is_empty()) {
+            lines.pop();
+        }
+        if messages.len() == 1
+            && let Some((expected, actual)) = comparison(&lines)
+        {
+            result.expected = Some(expected);
+            result.actual = Some(actual);
+            lines.truncate(lines.len() - 2);
+        }
+        let has_runner = stack
+            .iter()
+            .filter_map(|line| stack_location(line))
+            .any(|(path, _)| runner_frame(path));
+        for frame in stack {
+            if let Some((path, line)) = stack_location(frame) {
+                if runner_frame(path) || (has_runner && path.starts_with("node:internal/")) {
+                    continue;
+                }
+                if result.line.is_none() && result.file.as_deref() == Some(&relativize(path, cwd)) {
+                    result.line = Some(line);
+                    continue;
+                }
+            } else if has_runner && frame.trim() == "at new Promise (<anonymous>)" {
+                continue;
+            }
+            lines.push(frame);
+        }
+        let text = lines.join("\n");
+        if !text.trim().is_empty() {
+            retained.push(text.trim_end().to_owned());
+        } else if result.expected.is_none() && !clean.trim().is_empty() {
+            retained.push(clean);
+        }
+    }
+    result.line = result.line.or_else(|| location.and_then(|loc| loc.line));
+    result.message = (!retained.is_empty()).then(|| retained.join("\n"));
+    result
 }
 
 pub(crate) fn strip_ansi(s: &str) -> String {
@@ -314,6 +377,81 @@ mod tests {
         assert_eq!(f.line, Some(14));
         assert_eq!(f.expected.as_deref(), Some("\"DUXList emptied\""));
         assert_eq!(f.actual.as_deref(), Some("\"List emptied\""));
+    }
+
+    fn failure(message: &str) -> TestFailure {
+        let report = serde_json::json!({"numFailedTests": 1, "testResults": [{
+            "name": "/repo/cart.test.ts", "assertionResults": [{
+                "fullName": "cart", "status": "failed", "location":{"line":1},
+                "failureMessages": [message]
+            }]
+        }]});
+        parse_jest_vitest_json(
+            &report.to_string(),
+            "",
+            1,
+            0.1,
+            Some(Path::new("/repo")),
+            None,
+        )
+        .failures
+        .remove(0)
+    }
+
+    #[test]
+    fn jest_emits_values_and_failure_site_once() {
+        let result = failure(
+            "Error: expect(received).toBe(expected)\n\nExpected: 42\nReceived: 41\n    at Object.toBe (/repo/cart.test.ts:14:5)\n    at fn (/repo/node_modules/jest-circus/build/run.js:2:8)\n    at new Promise (<anonymous>)\n    at run (/repo/node_modules/jest-runner/run.js:8:3)",
+        );
+        assert_eq!(result.line, Some(14));
+        assert_eq!(result.expected.as_deref(), Some("42"));
+        assert_eq!(result.actual.as_deref(), Some("41"));
+        assert_eq!(
+            result.message.as_deref(),
+            Some("Error: expect(received).toBe(expected)")
+        );
+    }
+
+    #[test]
+    fn vitest_keeps_helpers_and_unknown_dependencies_but_skips_runner_frames() {
+        let result = failure(
+            "AssertionError: expected 4 to be 5\n    at file:///repo/node_modules/@vitest/runner/dist/index.js:2:4\n    at /repo/helper.ts:6:2\n    at /repo/cart.test.ts:27:3\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at /repo/node_modules/app/index.js:33:1",
+        );
+        assert_eq!(result.line, Some(27));
+        assert_eq!(
+            result.message.as_deref(),
+            Some(
+                "AssertionError: expected 4 to be 5\n    at /repo/helper.ts:6:2\n    at /repo/node_modules/app/index.js:33:1"
+            )
+        );
+    }
+
+    #[test]
+    fn keeps_multiline_diffs_and_never_uses_a_helper_line_for_the_suite() {
+        let message = "Error: diff\nExpected: Object {\n  value: 42\n}\nReceived: Object {\n  value: 41\n}\n    at /repo/helper.ts:87:2";
+        let result = failure(message);
+        assert_eq!(result.line, Some(1));
+        assert_eq!(result.message.as_deref(), Some(message));
+        assert!(result.expected.is_none() && result.actual.is_none());
+    }
+
+    #[test]
+    fn keeps_separate_comparisons_and_paths_in_failure_text() {
+        let first =
+            "Expected: 1\nReceived: 2\n    at /repo/node_modules/jest-circus/build/run.js:2:8";
+        let second = "Error: cannot load /repo/node_modules/jest-circus/module.js:2:8\nExpected: 3\nReceived: 4";
+        let result = extract_failure(
+            "cart".into(),
+            None,
+            None,
+            &[first.into(), second.into()],
+            None,
+        );
+        assert!(result.expected.is_none() && result.actual.is_none());
+        assert_eq!(
+            result.message.unwrap(),
+            format!("Expected: 1\nReceived: 2\n{second}")
+        );
     }
 
     #[test]

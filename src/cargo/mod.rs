@@ -160,7 +160,7 @@ pub fn run_cargo(
                 errors: compiler.errors,
                 warnings: grouped_warnings,
             };
-            println!("{}", to_json(&report, pretty));
+            report.emit(pretty);
         }
         CargoMode::Test => {
             let test_summary = parse_libtest_output(&non_json_lines);

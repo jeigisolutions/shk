@@ -107,7 +107,7 @@ pub fn run_xcodebuild(
                 captured.duration_s,
                 cwd.as_deref(),
             );
-            emit_json(&report, pretty);
+            report.emit(pretty);
         }
         XcodeMode::Test => match parse_xcode_test(
             &captured.stdout,

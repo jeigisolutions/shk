@@ -96,7 +96,7 @@ pub fn run_terraform(
                 captured.duration_s,
                 cwd.as_deref(),
             );
-            emit_json(&report, pretty);
+            report.emit(pretty);
         }
         TerraformMode::Plan | TerraformMode::Apply => {
             let detailed_exitcode = args[insert_idx..]

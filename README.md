@@ -60,30 +60,27 @@ Run `shk git status` in a Git checkout or `shk --pretty cargo test` in a Rust pr
 
 ## How it works
 
-The command determines which fields appear in the JSON report. For example, `shk` requests Cargo's JSON diagnostics and Git's porcelain status, and parses the text that pytest and Xcode print. By default it emits one JSON object on one line. Use `--pretty` before the command to indent it.
+The command determines which fields appear in the JSON report. For example, `shk` requests Cargo's JSON diagnostics and Git's porcelain status, and parses the text that pytest and Xcode print. A clean diagnostic command prints `no error`. Warnings, errors and test results use compact JSON. Use `shk --pretty` to get indented JSON even for a clean check.
 
 - **Diagnostics.** Where a check groups warnings, each group keeps the count and every distinct reported location. Long values, messages and warning lists can make a report large.
-- **Test failures.** Reports include the test name and available source location, assertion and error details. For pytest, `assertion` holds the source expression when available and `message` carries pytest's rendered details. Operand order alone does not establish `actual` and `expected`, so pytest comparisons omit those fields. Nonzero `xfailed` and `xpassed` counts contribute to `totals.tests`. Deselected tests do not.
+- **Jest and Vitest.** SHK removes known runner frames and uses the test file’s stack frame for the failure line. It keeps helper frames and multiline diffs. When a comparison ends in a single pair of labeled values, SHK records them once in `expected` and `actual`.
+- **Test failures.** Reports include the test name and available source location, assertion and error details. For pytest, `assertion` holds the source expression when available and `message` carries pytest's rendered details. Operand order alone does not establish `actual` and `expected`, so pytest comparisons omit those fields. Expected failures and unexpected passes count toward the test total. Deselected tests do not.
 - **Exit codes.** When a wrapped command exits normally, `shk` forwards its exit code. Each captured output stream has a 64 MiB safety limit. Exceeding it stops the command and reports a capture failure with exit code 127.
-- **Scope.** Reports select fields for a specific task. For example, `shk gh issue view` returns metadata and omits the body. Use `gh issue view 123 --json body` to request it. Tool versions and output flags affect what the parser sees. The wrapper cannot recover text that a tool omits or shortens. It reads Vitest report files up to 64 MiB and falls back to inline output if the file is larger.
+- **Scope.** Tool versions and output flags affect what the parser sees. The wrapper cannot recover text that a tool omits or shortens. It reads Vitest report files up to 64 MiB and falls back to inline output if the file is larger.
 
 ### Reading a pytest failure
 
-For `assert expected_price == actual_price`, pytest reported the comparison below. The source and the evaluated expression appear together in the failure record.
+Failing pytest runs put counts and `failures` at the top level. The test ID includes the filename. A separate `file` appears when the failure points elsewhere, such as a fixture in `conftest.py`.
 
 ```json
-{
-  "test": "test_roles.py::test_price",
-  "file": "test_roles.py",
-  "line": 6,
-  "assertion": "assert expected_price == actual_price",
-  "message": "assert 42 == 41"
-}
+{"tests":1,"failed":1,"failures":[{"test":"test_roles.py::test_price","line":6,"assertion":"assert expected_price == actual_price","message":"assert 42 == 41"}]}
 ```
+
+Passing runs keep `status` and `totals`, including `duration_s`. The process exit code is pytest’s own.
 
 ### When you need the original output
 
-Commands such as `rg`, `cat`, `git diff` and `git show` pass through unchanged. For example, a search may depend on the very last match. The shell hook also skips pipelines, redirections and most command chains. It recognizes a single leading `cd <dir> &&` and common runner forms listed below.
+Commands such as `rg`, `cat`, `git diff`, `git show`, `gh pr list`, `gh pr view`, `gh issue list` and `gh issue view` pass through unchanged. For example, a search may depend on the very last match. The shell hook also skips pipelines, redirections and most command chains. It recognizes a single leading `cd <dir> &&` and common runner forms listed below.
 
 For the complete log of a supported command, run it directly in a terminal without the agent hook. Optional [CLI hygiene rules](integrations/CLI_HYGIENE.md) are available through `shk init --all`.
 
@@ -99,7 +96,7 @@ For the complete log of a supported command, run it directly in a terminal witho
 | **Terraform / OpenTofu** | `terraform\|tofu validate`, `plan`, `apply -auto-approve` | `-chdir=<dir>`, `env VAR=VAL`, full paths | Native `-json` streaming NDJSON |
 | **Ansible** | `ansible-playbook` | `uv run [flags]`, `env VAR=VAL`, full paths | `ANSIBLE_STDOUT_CALLBACK=json` |
 | **Kubernetes** | `kubectl get`, `kubectl apply`, `kubectl rollout status` | `-n`, `--context`, `--kubeconfig`, `env` | Native `-o json` + apply/rollout |
-| **GitHub CLI** | `gh pr list\|view\|checks`, `gh run list\|view`, `gh issue list\|view` | `env VAR=VAL`, full paths | Native `--json <fields>` |
+| **GitHub CLI** | `gh pr checks`, `gh run list\|view` | `env VAR=VAL`, full paths | Native `--json <fields>` |
 | **Git** | `git status`, `git log`, `git merge` | `git -C <dir>` | `--porcelain=v2 --branch`, delimited format |
 
 ## Benchmarks

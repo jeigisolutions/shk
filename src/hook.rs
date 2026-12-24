@@ -259,6 +259,23 @@ mod tests {
     }
 
     #[test]
+    fn leaves_pull_request_and_issue_lists_and_views_alone() {
+        for command in [
+            "gh pr list -L 10",
+            "gh issue list --state open",
+            "gh issue view 42",
+            "gh pr view 7",
+            "env GH_HOST=example.org /usr/bin/gh pr list",
+        ] {
+            assert!(rewrite_command(command, "shk").is_none(), "{command}");
+        }
+        assert_eq!(
+            rewrite_command("gh run list", "shk").as_deref(),
+            Some("shk gh run list")
+        );
+    }
+
+    #[test]
     fn skips_non_cargo_pipes_and_already_wrapped() {
         assert!(rewrite_command("git diff main -- src/", "shk").is_none());
         assert!(rewrite_command("git show HEAD", "shk").is_none());

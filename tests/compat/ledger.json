@@ -2,6 +2,7 @@
   "tools": [
     {
       "id": "cargo-fmt",
+      "diagnostic": true,
       "name": "cargo fmt --check",
       "binary": "cargo",
       "version_cmd": [
@@ -219,12 +220,14 @@
         "pytest",
         "test_bad.py"
       ],
+      "fail_count_keys": ["failed", "errors"],
       "fail_keys": [
         "failures"
       ]
     },
     {
       "id": "ruff",
+      "diagnostic": true,
       "name": "ruff check",
       "binary": "uv",
       "version_cmd": [
@@ -274,6 +277,7 @@
     },
     {
       "id": "pyright",
+      "diagnostic": true,
       "name": "pyright",
       "binary": "uv",
       "version_cmd": [

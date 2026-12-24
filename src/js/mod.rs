@@ -196,7 +196,7 @@ pub fn run_js(
                 captured.duration_s,
                 cwd.as_deref(),
             );
-            emit_json(&report, pretty);
+            report.emit(pretty);
         }
         JsMode::Eslint => {
             let report = parse_eslint_json(
@@ -206,7 +206,7 @@ pub fn run_js(
                 captured.duration_s,
                 cwd.as_deref(),
             );
-            emit_json(&report, pretty);
+            report.emit(pretty);
         }
         JsMode::Vitest | JsMode::Jest => {
             let report = parse_jest_vitest_json(

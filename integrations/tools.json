@@ -73,7 +73,7 @@
     {
       "id": "gh",
       "label": "gh",
-      "summary": "gh pr list|view|checks | run list|view | issue list|view",
+      "summary": "gh pr checks | run list|view",
       "binaries": ["gh"]
     }
   ]

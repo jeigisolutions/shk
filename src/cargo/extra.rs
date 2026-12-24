@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::cargo::test_out::parse_failure_block;
 use crate::schema::{
-    CheckReport, Diagnostic, Status, TestFailure, TestReport, TestTotals, to_json,
+    CheckReport, Diagnostic, Status, TestFailure, TestReport, TestTotals, emit_diagnostic, to_json,
 };
 use crate::util::{
     build_check_report, fallback_error_msg, parse_count_pairs, relativize, spawn_or_emit_fail,
@@ -75,7 +75,7 @@ pub fn run_cargo_fmt_check(
         files,
         error,
     };
-    println!("{}", to_json(&report, pretty));
+    emit_diagnostic(&report, status == Status::Pass, pretty);
     captured.exit_code
 }
 
@@ -149,7 +149,7 @@ pub fn run_cargo_deny_check(
     }
 
     let report = build_check_report(captured.exit_code, captured.duration_s, errors, warn_raw);
-    println!("{}", to_json(&report, pretty));
+    report.emit(pretty);
     captured.exit_code
 }
 

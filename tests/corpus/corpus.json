@@ -9,6 +9,7 @@
         {
           "name": "cargo check (fd)",
           "pass_cmd": ["cargo", "check"],
+          "diagnostic": true,
           "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_broken() -> u32 { \"bad\" }\n" },
           "fail_cmd": ["cargo", "check"],
           "fail_keys": ["errors"]
@@ -16,6 +17,7 @@
         {
           "name": "cargo clippy (fd)",
           "pass_cmd": ["cargo", "clippy"],
+          "diagnostic": true,
           "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_broken_clippy() -> u32 { \"bad\" }\n" },
           "fail_cmd": ["cargo", "clippy"],
           "fail_keys": ["errors"]
@@ -23,6 +25,7 @@
         {
           "name": "cargo doc (fd)",
           "pass_cmd": ["cargo", "doc", "--no-deps"],
+          "diagnostic": true,
           "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_broken_doc(\n" },
           "fail_cmd": ["cargo", "doc", "--no-deps"],
           "fail_keys": ["errors"]
@@ -37,6 +40,7 @@
         {
           "name": "cargo fmt --check (fd)",
           "pass_cmd": ["cargo", "fmt", "--check"],
+          "diagnostic": true,
           "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_unfmt(){let x=1;let _=x;}\n" },
           "fail_cmd": ["cargo", "fmt", "--check"],
           "fail_keys": ["files"]
@@ -95,6 +99,7 @@
         {
           "name": "ruff check (httpx)",
           "pass_cmd": [".venv/bin/ruff", "check", "httpx"],
+          "diagnostic": true,
           "inject_append": { "file": "httpx/_utils.py", "text": "\nimport os as _shk_unused_os\n" },
           "fail_cmd": [".venv/bin/ruff", "check", "httpx/_utils.py"],
           "fail_keys": ["errors"]
@@ -102,6 +107,7 @@
         {
           "name": "pyright (httpx)",
           "pass_cmd": [".venv/bin/pyright", "httpx/_status_codes.py"],
+          "diagnostic": true,
           "inject_append": { "file": "httpx/_status_codes.py", "text": "\ndef _shk_bad_type() -> int:\n    return 'not_an_int'\n" },
           "fail_cmd": [".venv/bin/pyright", "httpx/_status_codes.py"],
           "fail_keys": ["errors"]
@@ -127,6 +133,7 @@
         {
           "name": "eslint (dayjs)",
           "pass_cmd": ["npx", "eslint", "src/constant.js"],
+          "diagnostic": true,
           "inject_append": { "file": "src/constant.js", "text": "\nconst _shk_unused = 1\n" },
           "fail_cmd": ["npx", "eslint", "src/constant.js"],
           "fail_keys": ["errors"]
@@ -145,6 +152,7 @@
         {
           "name": "tsc (immer)",
           "pass_cmd": ["npx", "tsc", "--noEmit", "--skipLibCheck"],
+          "diagnostic": true,
           "inject_append": { "file": "src/immer.ts", "text": "\nexport const _shkBadTs: number = 'oops';\n" },
           "fail_cmd": ["npx", "tsc", "--noEmit", "--skipLibCheck"],
           "fail_keys": ["errors"]
@@ -167,6 +175,7 @@
         {
           "name": "swift build (swift-argument-parser)",
           "pass_cmd": ["swift", "build"],
+          "diagnostic": true,
           "inject_append": { "file": "Sources/ArgumentParser/Parsable Types/ParsableCommand.swift", "text": "\nfunc _shkBadSwift() -> Int { return \"oops\" }\n" },
           "fail_cmd": ["swift", "build"],
           "fail_keys": ["errors"]
@@ -193,6 +202,7 @@
         {
           "name": "tofu validate (multi-module)",
           "pass_cmd": ["tofu", "validate"],
+          "diagnostic": true,
           "inject_append": { "file": "modules/service/main.tf", "text": "\noutput \"broken\" { value = terraform_data.missing.id }\n" },
           "fail_cmd": ["tofu", "validate"],
           "fail_keys": ["errors"]
@@ -244,17 +254,17 @@
       "binary": "gh",
       "cases": [
         {
-          "name": "gh pr view / checks (rust-lang/cargo)",
+          "name": "gh pr checks (rust-lang/cargo)",
           "pass_cmd": ["gh", "pr", "checks", "17971", "-R", "rust-lang/cargo"],
           "pass_keys": ["total"],
-          "fail_cmd": ["gh", "pr", "view", "999999999", "-R", "cli/cli"],
+          "fail_cmd": ["gh", "pr", "checks", "999999999", "-R", "cli/cli"],
           "fail_keys": ["msg"]
         },
         {
-          "name": "gh issue list / run list (cli/cli)",
+          "name": "gh run list / view (cli/cli)",
           "pass_cmd": ["gh", "run", "list", "-R", "cli/cli", "-L", "10"],
           "pass_keys": ["rows"],
-          "fail_cmd": ["gh", "issue", "view", "999999999", "-R", "cli/cli"],
+          "fail_cmd": ["gh", "run", "view", "999999999", "-R", "cli/cli"],
           "fail_keys": ["msg"]
         }
       ]

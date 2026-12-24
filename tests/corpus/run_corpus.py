@@ -125,7 +125,9 @@ def run_suite(suite: dict[str, Any], shk: str, tmp_root: Path) -> list[dict[str,
             p_shk, p_shk_ms = run_timed([shk, *case["pass_cmd"]], work)
             p_data = parse_json(p_shk.stdout)
             pass_keys = case.get("pass_keys")
-            if pass_keys:
+            if case.get("diagnostic") and p_shk.stdout == "no error\n":
+                p_ok = p_shk.returncode == 0
+            elif pass_keys:
                 p_ok = p_shk.returncode == 0 and bool(p_data and all(k in p_data for k in pass_keys))
             else:
                 p_ok = p_shk.returncode == 0 and bool(p_data and p_data.get("status") == "pass")

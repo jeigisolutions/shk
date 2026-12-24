@@ -4,6 +4,8 @@ These are live measurements from December 2026. Head-to-head rows run the same t
 
 The recorded outputs below predate the change to retain full extracted values, warning groups and locations. Current reports can be larger. In particular, pytest now preserves the rendered comparison in `message` instead of assigning `actual` and `expected` by position. The original measurements and examples are preserved here for comparison.
 
+Clean diagnostic commands now return `no error` (9 bytes including the newline). Jest and Vitest failures omit known runner frames and report simple labeled comparisons once.
+
 ---
 
 ## 1. Rust (`cargo`) — Multi-Crate Workspace (933 tests, ~2,256 warnings, 1 failing test)
@@ -106,7 +108,13 @@ Runtime: `Python 3.14.2`, `pytest 9.2.0` via `uv run --with pytest pytest`
 | `.venv/bin/pytest` *(2,025 tests, 1 fail)* | RTK | 1 | 18,663 | 4,666 | 0.0% *(missed full path)* | 89,761ms |
 | `.venv/bin/pytest` *(2,025 tests, 1 fail)* | **shk** | 1 | **468** | **117** | **-97.5%** *(40× smaller)* | 90,385ms |
 
-**Exact `shk` outputs:**
+**Compact pytest failure** · `test_roles.py::test_price` with pytest 9.2.0, exit 1, 162 bytes including the final newline.
+
+```json
+{"tests":1,"failed":1,"failures":[{"test":"test_roles.py::test_price","line":6,"assertion":"assert expected_price == actual_price","message":"assert 42 == 41"}]}
+```
+
+**Outputs from the recorded runs above**
 ```json
 {"status":"pass","totals":{"tests":20,"duration_s":0.01}}
 ```
@@ -186,6 +194,8 @@ Toolchain: `ansible-core 2.21.2` (`localhost` local connection)
 ---
 
 ## 7. GitHub CLI (`gh`)
+
+SHK wraps `gh pr checks`, `gh run list` and `gh run view`. Pull request and issue lists and views now pass through unchanged.
 
 Date: **2026-12-23**  
 Toolchain: `gh v2.101.0` (live read-only queries against `rust-lang/cargo` and `cli/cli`)

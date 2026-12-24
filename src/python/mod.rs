@@ -8,7 +8,7 @@ use crate::python::pyright::parse_pyright_json;
 use crate::python::ruff::parse_ruff_json;
 use crate::schema::CheckReport;
 use crate::util::{
-    emit_json, has_help_or_version, insert_flags_at, spawn_or_emit_fail, unwrap_js_runner,
+    has_help_or_version, insert_flags_at, spawn_or_emit_fail, unwrap_js_runner,
     unwrap_python_runner,
 };
 
@@ -105,7 +105,7 @@ pub fn run_python_check(
         ),
     };
 
-    emit_json(&report, pretty);
+    report.emit(pretty);
     captured.exit_code
 }
 

@@ -1,7 +1,9 @@
 pub mod parser;
 
+use serde::Serialize;
+
 use crate::python::pytest::parser::parse_pytest_output;
-use crate::schema::{Status, TestFailure, TestReport, TestTotals};
+use crate::schema::{Status, TestFailure, TestReport, TestTotals, is_zero};
 use crate::util::{
     emit_json, fallback_error_msg, has_help_or_version, spawn_or_emit_fail, unwrap_python_runner,
 };
@@ -54,6 +56,49 @@ fn build_pytest_args(args: &[String], insert_idx: usize) -> Vec<String> {
     out
 }
 
+/// A failed invocation already communicates its status through the exit code.
+#[derive(Serialize)]
+struct PytestFailureReport {
+    tests: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    failed: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    errors: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    skipped: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    xfailed: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    xpassed: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    warnings: usize,
+    failures: Vec<TestFailure>,
+}
+
+impl From<TestReport> for PytestFailureReport {
+    fn from(report: TestReport) -> Self {
+        let mut failures = report.failures;
+        for failure in &mut failures {
+            // A helper or fixture can fail outside the test's own source file.
+            let node_file = failure.test.split("::").next();
+            if failure.file.as_deref() == node_file {
+                failure.file = None;
+            }
+        }
+        let totals = report.totals;
+        Self {
+            tests: totals.tests,
+            failed: totals.failed,
+            errors: totals.errors,
+            skipped: totals.skipped,
+            xfailed: totals.xfailed,
+            xpassed: totals.xpassed,
+            warnings: totals.warnings,
+            failures,
+        }
+    }
+}
+
 pub fn run_pytest(
     program: &str,
     env_vars: &[(String, String)],
@@ -63,7 +108,7 @@ pub fn run_pytest(
 ) -> i32 {
     let full_args = build_pytest_args(args, insert_idx);
     let Ok(captured) = spawn_or_emit_fail(program, env_vars, &full_args, pretty, |msg| {
-        TestReport::fail_single("pytest", msg, 0.0)
+        PytestFailureReport::from(TestReport::fail_single("pytest", msg, 0.0))
     }) else {
         return 127;
     };
@@ -120,7 +165,10 @@ pub fn run_pytest(
         },
         failures: parsed.failures,
     };
-    emit_json(&report, pretty);
+    match status {
+        Status::Pass => emit_json(&report, pretty),
+        Status::Fail => emit_json(&PytestFailureReport::from(report), pretty),
+    }
 
     captured.exit_code
 }

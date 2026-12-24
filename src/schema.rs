@@ -113,7 +113,25 @@ pub fn round_duration_s(secs: f64) -> f64 {
     (secs * 100.0).round() / 100.0
 }
 
+/// Keep explicit pretty output machine-readable, even for clean checks.
+pub fn emit_diagnostic<T: Serialize>(value: &T, clean: bool, pretty: bool) {
+    if clean && !pretty {
+        println!("no error");
+    } else {
+        emit_json(value, pretty);
+    }
+}
+
 impl CheckReport {
+    pub fn emit(&self, pretty: bool) {
+        let clean = self.status == Status::Pass
+            && self.totals.errors == 0
+            && self.totals.warnings == 0
+            && self.errors.is_empty()
+            && self.warnings.is_empty();
+        emit_diagnostic(self, clean, pretty);
+    }
+
     pub fn pass_empty(duration_s: f64) -> Self {
         Self {
             status: Status::Pass,
