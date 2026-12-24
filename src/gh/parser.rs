@@ -1,5 +1,6 @@
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CheckDetail {
@@ -27,11 +28,13 @@ pub struct ChecksSummary {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct JobSummary {
-    pub name: String,
-    pub state: String,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub failed_steps: Vec<String>,
+#[serde(untagged)]
+pub enum JobSummary {
+    Name(String),
+    Detail {
+        name: String,
+        failed_steps: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -42,14 +45,8 @@ pub struct RunViewReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     pub state: String,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub jobs_total: usize,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub jobs_passed: usize,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub jobs_failed: usize,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub jobs: Vec<JobSummary>,
+    #[serde(flatten)]
+    pub jobs: BTreeMap<String, Vec<JobSummary>>,
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -141,56 +138,46 @@ pub fn parse_run_view(stdout: &str) -> Result<RunViewReport, String> {
     let val: Value = serde_json::from_str(stdout).map_err(|e| format!("invalid gh json: {e}"))?;
     let workflow = non_empty_str(&val, "workflowName");
     let title = distinct_title(&val, workflow.as_deref());
-    let mut jobs_passed = 0usize;
-    let mut jobs_failed = 0usize;
-    let jobs: Vec<JobSummary> = val
+    let mut jobs: BTreeMap<String, Vec<JobSummary>> = BTreeMap::new();
+    for job in val
         .get("jobs")
         .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .map(|j| {
-                    let state = resolve_run_state(j);
-                    match state.as_str() {
-                        "success" => jobs_passed += 1,
-                        "failure" | "cancelled" | "timed_out" | "startup_failure" => {
-                            jobs_failed += 1;
-                        }
-                        _ => {}
-                    }
-                    let failed_steps = j
-                        .get("steps")
-                        .and_then(Value::as_array)
-                        .map(|steps| {
-                            steps
-                                .iter()
-                                .filter(|s| {
-                                    matches!(
-                                        lower_str(s, "conclusion").as_deref(),
-                                        Some("failure" | "cancelled" | "timed_out")
-                                    )
-                                })
-                                .filter_map(|s| non_empty_str(s, "name"))
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    JobSummary {
-                        name: non_empty_str(j, "name").unwrap_or_else(|| "job".to_string()),
-                        state,
-                        failed_steps,
-                    }
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let jobs_total = jobs.len();
+        .into_iter()
+        .flatten()
+    {
+        let state = match resolve_run_state(job).as_str() {
+            "success" => "passed".to_owned(),
+            "failure" => "failed".to_owned(),
+            // Avoid collisions with run metadata if GitHub adds new states.
+            key @ ("id" | "workflow" | "title" | "state") => format!("jobs_{key}"),
+            key => key.to_owned(),
+        };
+        let name = non_empty_str(job, "name").unwrap_or_else(|| "job".to_owned());
+        let failed_steps: Vec<_> = job
+            .get("steps")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|step| {
+                matches!(
+                    lower_str(step, "conclusion").as_deref(),
+                    Some("failure" | "cancelled" | "timed_out" | "startup_failure")
+                )
+            })
+            .filter_map(|step| non_empty_str(step, "name"))
+            .collect();
+        let summary = if failed_steps.is_empty() {
+            JobSummary::Name(name)
+        } else {
+            JobSummary::Detail { name, failed_steps }
+        };
+        jobs.entry(state).or_default().push(summary);
+    }
     Ok(RunViewReport {
         id: val.get("databaseId").and_then(Value::as_u64).unwrap_or(0),
         workflow,
         title,
         state: resolve_run_state(&val),
-        jobs_total,
-        jobs_passed,
-        jobs_failed,
         jobs,
     })
 }
@@ -229,10 +216,13 @@ mod tests {
             ]
         }"#;
         let r = parse_run_view(raw).unwrap();
-        assert_eq!(r.jobs_total, 2);
-        assert_eq!(r.jobs_passed, 1);
-        assert_eq!(r.jobs_failed, 1);
-        assert!(r.jobs[0].failed_steps.is_empty());
-        assert_eq!(r.jobs[1].failed_steps, vec!["cargo test"]);
+        assert_eq!(r.jobs["passed"], [JobSummary::Name("lint".into())]);
+        assert_eq!(
+            r.jobs["failed"],
+            [JobSummary::Detail {
+                name: "test".into(),
+                failed_steps: vec!["cargo test".into()]
+            }]
+        );
     }
 }

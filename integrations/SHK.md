@@ -22,8 +22,11 @@ shk gh pr checks | run view
 ```
 
 - Supports `env VAR=VAL ...`, full binary paths, and `git -C <dir>`.
-- A clean diagnostic command prints `no error`. Warnings, failures and test totals use JSON. Use `--pretty` for JSON on clean checks too.
+- Clean `cargo fmt --check` and `eslint` runs are silent. Check their exit code. Other clean diagnostic commands print `OK`. Warnings, failures and test totals use JSON. Use `--pretty` for JSON on clean checks too.
+- Passing tests report `passed` and any other nonzero counts. Use `--pretty` for `totals` and duration.
+- Read `git log` and Ruff rows using `cols`. Top-level `author`, `date` or `file` applies to every row.
+- For `gh run view`, check the run state and job groups. Jobs with failed steps include `name` and `failed_steps`.
 - For ESLint, read every location in each error or warning group. Groups share a rule and message. Use the exit code to detect warning limits.
 - For Jest and Vitest, read `expected` and `actual` when present. The `message` retains multiline comparisons and application frames.
-- For pytest, read `assertion` and `message` together. Do not assign expected and actual values from operand order. Read counts directly from the root on failure and from `totals` on success. Use `file` when present, otherwise read the path from the test ID.
+- For pytest, read `assertion` and `message` together. Do not assign expected and actual values from operand order. Default counts are at the root on success and failure. Use `file` when present, otherwise read the path from the test ID.
 - For raw logs, run the underlying command outside the agent hook.

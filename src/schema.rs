@@ -70,6 +70,8 @@ pub struct TestTotals {
     #[serde(skip_serializing_if = "is_zero")]
     pub skipped: usize,
     #[serde(skip_serializing_if = "is_zero")]
+    pub todo: usize,
+    #[serde(skip_serializing_if = "is_zero")]
     pub xfailed: usize,
     #[serde(skip_serializing_if = "is_zero")]
     pub xpassed: usize,
@@ -113,15 +115,6 @@ pub fn round_duration_s(secs: f64) -> f64 {
     (secs * 100.0).round() / 100.0
 }
 
-/// Keep explicit pretty output machine-readable, even for clean checks.
-pub fn emit_diagnostic<T: Serialize>(value: &T, clean: bool, pretty: bool) {
-    if clean && !pretty {
-        println!("no error");
-    } else {
-        emit_json(value, pretty);
-    }
-}
-
 impl CheckReport {
     pub fn emit(&self, pretty: bool) {
         let clean = self.status == Status::Pass
@@ -129,7 +122,11 @@ impl CheckReport {
             && self.totals.warnings == 0
             && self.errors.is_empty()
             && self.warnings.is_empty();
-        emit_diagnostic(self, clean, pretty);
+        if clean && !pretty {
+            println!("OK");
+        } else {
+            emit_json(self, pretty);
+        }
     }
 
     pub fn pass_empty(duration_s: f64) -> Self {
@@ -169,7 +166,58 @@ impl CheckReport {
     }
 }
 
+/// Counts are disjoint. A warning does not reduce the passed count.
+#[derive(Serialize)]
+struct PassingTests {
+    passed: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    ignored: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    skipped: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    todo: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    xfailed: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    xpassed: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    warnings: usize,
+}
+
 impl TestReport {
+    pub fn emit(&self, pretty: bool) {
+        let t = &self.totals;
+        if pretty
+            || self.status != Status::Pass
+            || !self.failures.is_empty()
+            || t.failed != 0
+            || t.errors != 0
+        {
+            emit_json(self, pretty);
+            return;
+        }
+        let passed = [t.ignored, t.skipped, t.todo, t.xfailed, t.xpassed]
+            .into_iter()
+            .try_fold(t.tests, usize::checked_sub);
+        let Some(passed) = passed else {
+            // Inconsistent upstream totals cannot establish a passed count.
+            emit_json(self, false);
+            return;
+        };
+        emit_json(
+            &PassingTests {
+                passed,
+                ignored: t.ignored,
+                skipped: t.skipped,
+                todo: t.todo,
+                xfailed: t.xfailed,
+                xpassed: t.xpassed,
+                warnings: t.warnings,
+            },
+            false,
+        );
+    }
+
     pub fn fail_single(test: &str, msg: String, duration_s: f64) -> Self {
         Self {
             status: Status::Fail,

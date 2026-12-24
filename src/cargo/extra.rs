@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::cargo::test_out::parse_failure_block;
 use crate::schema::{
-    CheckReport, Diagnostic, Status, TestFailure, TestReport, TestTotals, emit_diagnostic, to_json,
+    CheckReport, Diagnostic, Status, TestFailure, TestReport, TestTotals, emit_json,
 };
 use crate::util::{
     build_check_report, fallback_error_msg, parse_count_pairs, relativize, spawn_or_emit_fail,
@@ -66,6 +66,13 @@ pub fn run_cargo_fmt_check(
         None
     };
 
+    if status == Status::Pass && !pretty {
+        // rustfmt is normally silent. Preserve any output requested by the caller.
+        print!("{}", captured.stdout);
+        eprint!("{}", captured.stderr);
+        return captured.exit_code;
+    }
+
     let report = FmtReport {
         status,
         totals: FmtTotals {
@@ -75,7 +82,7 @@ pub fn run_cargo_fmt_check(
         files,
         error,
     };
-    emit_diagnostic(&report, status == Status::Pass, pretty);
+    emit_json(&report, pretty);
     captured.exit_code
 }
 
@@ -240,7 +247,7 @@ pub fn run_cargo_nextest(
         captured.exit_code,
         captured.duration_s,
     );
-    println!("{}", to_json(&report, pretty));
+    report.emit(pretty);
     captured.exit_code
 }
 

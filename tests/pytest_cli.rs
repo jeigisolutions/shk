@@ -15,15 +15,19 @@ fn run_pytest(summary: &str, code: i32) -> Value {
 #[test]
 fn one_expected_failure_counts_as_one_successful_run() {
     let report = run_pytest("x [100%]\n1 xfailed in 0.02s", 0);
-    assert_eq!(report["status"], "pass");
-    let totals = &report["totals"];
-    assert_eq!(totals["tests"], 1);
-    assert_eq!(totals["xfailed"], 1);
-    assert!(totals.get("xpassed").is_none());
-
-    let pass = run_pytest(". [100%]\n1 passed in 0.01s", 0);
-    assert!(pass["totals"].get("xfailed").is_none());
-    assert!(pass["totals"].get("xpassed").is_none());
+    assert_eq!(report, serde_json::json!({"passed":0, "xfailed":1}));
+    assert_eq!(
+        pytest_stdout(". [100%]\n1 passed in 0.01s", 0),
+        b"{\"passed\":1}\n"
+    );
+    let mixed = run_pytest(
+        "2 passed, 1 skipped, 2 xfailed, 1 xpassed, 3 warnings in 1.5s",
+        0,
+    );
+    assert_eq!(
+        mixed,
+        serde_json::json!({"passed":2,"skipped":1,"xfailed":2,"xpassed":1,"warnings":3})
+    );
 }
 
 #[test]

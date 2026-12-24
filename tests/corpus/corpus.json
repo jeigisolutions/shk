@@ -33,6 +33,7 @@
         {
           "name": "cargo test (fd)",
           "pass_cmd": ["cargo", "test", "--bin", "fd"],
+          "pass_keys": ["passed"],
           "inject_append": { "file": "src/main.rs", "text": "\n#[cfg(test)] mod _shk_t { #[test] fn _shk_fail() { assert_eq!(\"actual\", \"expected\"); } }\n" },
           "fail_cmd": ["cargo", "test", "--bin", "fd"],
           "fail_keys": ["failures"]
@@ -40,7 +41,7 @@
         {
           "name": "cargo fmt --check (fd)",
           "pass_cmd": ["cargo", "fmt", "--check"],
-          "diagnostic": true,
+          "silent_pass": true,
           "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_unfmt(){let x=1;let _=x;}\n" },
           "fail_cmd": ["cargo", "fmt", "--check"],
           "fail_keys": ["files"]
@@ -92,6 +93,7 @@
         {
           "name": "pytest (httpx)",
           "pass_cmd": [".venv/bin/pytest", "tests/test_status_codes.py"],
+          "pass_keys": ["passed"],
           "inject_append": { "file": "tests/test_status_codes.py", "text": "\ndef test_shk_injected_fail():\n    assert 'httpx' == 'broken'\n" },
           "fail_cmd": [".venv/bin/pytest", "tests/test_status_codes.py"],
           "fail_keys": ["failures"]
@@ -102,7 +104,7 @@
           "diagnostic": true,
           "inject_append": { "file": "httpx/_utils.py", "text": "\nimport os as _shk_unused_os\n" },
           "fail_cmd": [".venv/bin/ruff", "check", "httpx/_utils.py"],
-          "fail_keys": ["errors"]
+          "fail_keys": ["rows"]
         },
         {
           "name": "pyright (httpx)",
@@ -126,6 +128,7 @@
         {
           "name": "jest (dayjs)",
           "pass_cmd": ["npx", "jest", "test/parse.test.js"],
+          "pass_keys": ["passed"],
           "inject_append": { "file": "test/parse.test.js", "text": "\nit('shk injected fail', () => { expect('2026').toBe('1999'); });\n" },
           "fail_cmd": ["npx", "jest", "test/parse.test.js"],
           "fail_keys": ["failures"]
@@ -133,7 +136,7 @@
         {
           "name": "eslint (dayjs)",
           "pass_cmd": ["npx", "eslint", "src/constant.js"],
-          "diagnostic": true,
+          "silent_pass": true,
           "inject_append": { "file": "src/constant.js", "text": "\nconst _shk_unused = 1\n" },
           "fail_cmd": ["npx", "eslint", "src/constant.js"],
           "fail_keys": ["errors"]
@@ -152,6 +155,7 @@
         {
           "name": "vitest run (immer)",
           "pass_cmd": ["npx", "vitest", "run", "__tests__/base.js"],
+          "pass_keys": ["passed"],
           "inject_append": { "file": "__tests__/base.js", "text": "\ntest('shk injected vitest fail', () => { expect('immer').toBe('broken'); });\n" },
           "fail_cmd": ["npx", "vitest", "run", "__tests__/base.js"],
           "fail_keys": ["failures"]
@@ -175,6 +179,7 @@
         {
           "name": "swift test (swift-argument-parser)",
           "pass_cmd": ["swift", "test", "--filter", "NameSpecificationTests"],
+          "pass_keys": ["passed"],
           "inject_append": { "file": "Tests/ArgumentParserUnitTests/NameSpecificationTests.swift", "text": "\nimport XCTest\nfinal class ShkInjectedTests: XCTestCase { func testShkFail() { XCTAssertEqual(\"a\", \"b\") } }\n" },
           "fail_cmd": ["swift", "test", "--filter", "ShkInjectedTests"],
           "fail_keys": ["failures"]

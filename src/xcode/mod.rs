@@ -117,7 +117,7 @@ pub fn run_xcodebuild(
             cwd.as_deref(),
         ) {
             XcodeTestOutcome::CompileFailure(r) => emit_json(&r, pretty),
-            XcodeTestOutcome::TestResult(r) => emit_json(&r, pretty),
+            XcodeTestOutcome::TestResult(r) => r.emit(pretty),
         },
     }
 

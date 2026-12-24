@@ -10,9 +10,7 @@ use crate::js::eslint::emit_eslint;
 use crate::js::node_test::parse_node_tap;
 use crate::js::vitest::parse_jest_vitest_json;
 use crate::schema::{CheckReport, TestReport};
-use crate::util::{
-    emit_json, has_help_or_version, program_basename, spawn_or_emit_fail, unwrap_js_runner,
-};
+use crate::util::{has_help_or_version, program_basename, spawn_or_emit_fail, unwrap_js_runner};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JsMode {
@@ -182,7 +180,7 @@ pub fn run_js(
                 cwd.as_deref(),
                 vitest_report_file.as_ref().map(|f| f.0.as_path()),
             );
-            emit_json(&report, pretty);
+            report.emit(pretty);
         }
         JsMode::NodeTest => {
             let report = parse_node_tap(
@@ -191,7 +189,7 @@ pub fn run_js(
                 captured.exit_code,
                 captured.duration_s,
             );
-            emit_json(&report, pretty);
+            report.emit(pretty);
         }
     }
 

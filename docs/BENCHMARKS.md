@@ -6,7 +6,7 @@ The recorded outputs below predate the change to retain full extracted values, w
 
 `tsc` passes through unchanged. ESLint groups matching errors and warnings separately and retains file, line and column when available.
 
-Clean diagnostic commands now return `no error` (9 bytes including the newline). Jest and Vitest failures omit known runner frames and report simple labeled comparisons once.
+Clean `cargo fmt --check` and `eslint` runs exit 0 silently. Other clean diagnostics return `OK` (3 bytes including the newline). Successful test runs return `passed` and nonzero counts. Git log shares repeated dates, Ruff uses rows with line and column, and GitHub workflow runs group jobs by state. Jest and Vitest failures omit known runner frames and report simple labeled comparisons once.
 
 ---
 

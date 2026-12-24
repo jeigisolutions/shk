@@ -11,6 +11,7 @@ pub fn parse_node_tap(stdout: &str, stderr: &str, exit_code: i32, duration_s: f6
     let mut passed = 0usize;
     let mut failed = 0usize;
     let mut skipped = 0usize;
+    let mut todo = 0usize;
     let mut failures = Vec::new();
 
     let mut i = 0;
@@ -32,7 +33,9 @@ pub fn parse_node_tap(stdout: &str, stderr: &str, exit_code: i32, duration_s: f6
             if let Ok(n) = rest.trim().parse::<usize>() {
                 skipped = n;
             }
-        } else if t.starts_with("not ok ") {
+        } else if let Some(rest) = t.strip_prefix("# todo ") {
+            todo = rest.trim().parse().unwrap_or(0);
+        } else if t.starts_with("not ok ") && !t.contains(" # TODO") {
             let test_name = parse_tap_test_name(t);
             i += 1;
             let mut yaml_lines = Vec::new();
@@ -57,8 +60,8 @@ pub fn parse_node_tap(stdout: &str, stderr: &str, exit_code: i32, duration_s: f6
         i += 1;
     }
 
-    if total_tests == 0 && (passed + failed + skipped) > 0 {
-        total_tests = passed + failed + skipped;
+    if total_tests == 0 && (passed + failed + skipped + todo) > 0 {
+        total_tests = passed + failed + skipped + todo;
     }
     if failed == 0 && !failures.is_empty() {
         failed = failures.len();
@@ -81,6 +84,7 @@ pub fn parse_node_tap(stdout: &str, stderr: &str, exit_code: i32, duration_s: f6
             tests: total_tests,
             failed,
             skipped,
+            todo,
             duration_s,
             ..TestTotals::default()
         },

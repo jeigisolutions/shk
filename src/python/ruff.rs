@@ -1,9 +1,10 @@
 use std::path::Path;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
-use crate::schema::{CheckReport, CheckTotals, Diagnostic, Status};
-use crate::util::{fallback_error_msg, relativize};
+use crate::schema::CheckReport;
+use crate::util::{CapturedOutput, emit_json, fallback_error_msg, relativize};
 
 #[derive(Deserialize)]
 struct RuffViolation {
@@ -17,6 +18,7 @@ struct RuffViolation {
 #[derive(Deserialize)]
 struct RuffLocation {
     row: u32,
+    column: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -24,57 +26,69 @@ struct RuffFix {
     message: Option<String>,
 }
 
-pub fn parse_ruff_json(
-    stdout: &str,
-    stderr: &str,
-    exit_code: i32,
-    duration_s: f64,
-    cwd: Option<&Path>,
-) -> CheckReport {
-    let trimmed = stdout.trim();
-    if let Ok(items) = serde_json::from_str::<Vec<RuffViolation>>(trimmed) {
-        let errors: Vec<Diagnostic> = items
-            .into_iter()
-            .map(|v| Diagnostic {
-                code: v.code,
-                file: v.filename.map(|f| relativize(&f, cwd)),
-                line: v.location.map(|l| l.row),
-                msg: v.message.trim().to_string(),
-                label: None,
-                help: v
-                    .fix
-                    .and_then(|fx| fx.message)
-                    .map(|m| m.trim().to_string())
-                    .filter(|m| !m.is_empty()),
-                suggestion: None,
-            })
-            .collect();
+#[derive(Serialize)]
+struct RuffTable {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file: Option<String>,
+    cols: Vec<&'static str>,
+    rows: Vec<Vec<Value>>,
+}
 
-        let status = if exit_code == 0 && errors.is_empty() {
-            Status::Pass
-        } else {
-            Status::Fail
-        };
-
-        return CheckReport {
-            status,
-            phase: None,
-            totals: CheckTotals {
-                errors: errors.len(),
-                warnings: 0,
-                duration_s,
-            },
-            errors,
-            warnings: Vec::new(),
-        };
+fn violation_table(items: Vec<RuffViolation>, cwd: Option<&Path>) -> RuffTable {
+    let file = items
+        .first()
+        .and_then(|first| first.filename.as_deref())
+        .filter(|path| items.iter().all(|v| v.filename.as_deref() == Some(path)))
+        .map(|path| relativize(path, cwd));
+    let has_help = items
+        .iter()
+        .any(|v| v.fix.as_ref().and_then(|f| f.message.as_ref()).is_some());
+    let mut cols = vec!["code", "line", "col", "msg"];
+    if file.is_none() {
+        cols.insert(0, "file");
     }
-
-    if exit_code == 0 {
-        return CheckReport::pass_empty(duration_s);
+    if has_help {
+        cols.push("help");
     }
+    let rows = items
+        .into_iter()
+        .map(|v| {
+            let mut row = Vec::with_capacity(cols.len());
+            if file.is_none() {
+                row.push(Value::from(v.filename.map(|path| relativize(&path, cwd))));
+            }
+            row.push(Value::from(v.code));
+            row.push(Value::from(v.location.as_ref().map(|loc| loc.row)));
+            row.push(Value::from(v.location.and_then(|loc| loc.column)));
+            row.push(Value::String(v.message));
+            if has_help {
+                row.push(Value::from(v.fix.and_then(|f| f.message)));
+            }
+            row
+        })
+        .collect();
+    RuffTable { file, cols, rows }
+}
 
-    let msg = fallback_error_msg(stderr, stdout, format!("ruff exited with code {exit_code}"));
-    CheckReport::fail_single(msg, duration_s)
+pub fn emit_ruff(captured: &CapturedOutput, cwd: Option<&Path>, pretty: bool) {
+    match serde_json::from_str::<Vec<RuffViolation>>(&captured.stdout) {
+        Ok(items) if !items.is_empty() => emit_json(&violation_table(items, cwd), pretty),
+        Ok(_) if captured.exit_code == 0 => {
+            CheckReport::pass_empty(captured.duration_s).emit(pretty)
+        }
+        Err(_) if captured.exit_code == 0 => {
+            print!("{}", captured.stdout);
+            eprint!("{}", captured.stderr);
+        }
+        _ => {
+            let msg = fallback_error_msg(
+                &captured.stderr,
+                &captured.stdout,
+                format!("ruff exited with code {}", captured.exit_code),
+            );
+            CheckReport::fail_single(msg, captured.duration_s).emit(pretty);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -92,23 +106,30 @@ mod tests {
                 "fix": {"message": "Remove unused import: `os`"}
             }
         ]"#;
-        let r = parse_ruff_json(raw, "", 1, 0.02, Some(Path::new("/repo")));
-        assert_eq!(r.status, Status::Fail);
-        assert_eq!(r.totals.errors, 1);
-        assert_eq!(r.errors[0].code.as_deref(), Some("F401"));
-        assert_eq!(r.errors[0].file.as_deref(), Some("src/app.py"));
-        assert_eq!(r.errors[0].line, Some(1));
-        assert_eq!(
-            r.errors[0].help.as_deref(),
-            Some("Remove unused import: `os`")
-        );
+        let r = violation_table(serde_json::from_str(raw).unwrap(), Some(Path::new("/repo")));
+        assert_eq!(r.file.as_deref(), Some("src/app.py"));
+        assert_eq!(r.rows[0][0], "F401");
+        assert_eq!(r.rows[0][1], 1);
+        assert_eq!(r.rows[0][2], 8);
+        assert_eq!(r.rows[0][4], "Remove unused import: `os`");
     }
 
     #[test]
-    fn parses_clean_ruff_run() {
-        let r = parse_ruff_json("[]", "", 0, 0.01, None);
-        assert_eq!(r.status, Status::Pass);
-        assert_eq!(r.totals.errors, 0);
-        assert!(r.errors.is_empty());
+    fn keeps_every_row_without_an_empty_help_column() {
+        let input: Vec<_> = (1..=200)
+            .map(|row| {
+                serde_json::json!({
+                    "filename":"f.py","code":"X1","location":{"row":row},"message":"detail"
+                })
+            })
+            .collect();
+        let table = violation_table(
+            serde_json::from_value(serde_json::json!(input)).unwrap(),
+            None,
+        );
+        assert_eq!(table.cols, ["code", "line", "col", "msg"]);
+        assert_eq!(table.rows.len(), 200);
+        assert_eq!(table.rows[199][1], 200);
+        assert_eq!(table.rows[199][2], Value::Null);
     }
 }

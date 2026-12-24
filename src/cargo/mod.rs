@@ -228,7 +228,7 @@ pub fn run_cargo(
                 },
                 failures: test_summary.failures,
             };
-            println!("{}", to_json(&report, pretty));
+            report.emit(pretty);
         }
         CargoMode::FmtCheck | CargoMode::DenyCheck | CargoMode::NextestRun => unreachable!(),
     }

@@ -162,6 +162,7 @@ pub fn parse_xcode_test(
     cwd: Option<&Path>,
 ) -> XcodeTestOutcome {
     let mut passed = 0usize;
+    let mut skipped = 0usize;
     let mut failed = 0usize;
     let mut failures: Vec<TestFailure> = Vec::new();
     let mut seen_test_names: HashSet<String> = HashSet::new();
@@ -173,6 +174,8 @@ pub fn parse_xcode_test(
         if t.starts_with("Test Case '") {
             if t.contains("' passed (") {
                 passed += 1;
+            } else if t.contains("' skipped (") {
+                skipped += 1;
             } else if t.contains("' failed (") {
                 failed += 1;
                 if let Some(name) = extract_quoted_between(t, "Test Case '", "' failed (")
@@ -194,7 +197,14 @@ pub fn parse_xcode_test(
             continue;
         }
 
-        // Swift Testing status lines
+        // Swift Testing also prints an aggregate "Test run with ... passed" line.
+        if t.starts_with("✔ Test run with ") || t.starts_with("✘ Test run with ") {
+            continue;
+        }
+        if t.starts_with("✳ Test ") && t.contains(" skipped") {
+            skipped += 1;
+            continue;
+        }
         if t.starts_with("✔ Test ") && t.contains(" passed after ") {
             passed += 1;
             continue;
@@ -244,11 +254,12 @@ pub fn parse_xcode_test(
         Status::Fail
     };
 
-    let total_tests = passed + failed.max(failures.len());
+    let total_tests = passed + skipped + failed.max(failures.len());
     XcodeTestOutcome::TestResult(TestReport {
         status,
         totals: TestTotals {
             tests: total_tests,
+            skipped,
             failed: failed.max(failures.len()),
             duration_s,
             ..TestTotals::default()

@@ -2,7 +2,7 @@
   "tools": [
     {
       "id": "cargo-fmt",
-      "diagnostic": true,
+      "silent_pass": true,
       "name": "cargo fmt --check",
       "binary": "cargo",
       "version_cmd": [
@@ -40,6 +40,7 @@
     },
     {
       "id": "cargo-test",
+      "pass_keys": ["passed"],
       "name": "cargo test",
       "binary": "cargo",
       "version_cmd": [
@@ -75,6 +76,7 @@
     },
     {
       "id": "cargo-nextest",
+      "pass_keys": ["passed"],
       "name": "cargo nextest run",
       "binary": "cargo-nextest",
       "version_cmd": [
@@ -179,6 +181,7 @@
     },
     {
       "id": "pytest",
+      "pass_keys": ["passed"],
       "name": "pytest",
       "binary": "uv",
       "version_cmd": [
@@ -271,9 +274,8 @@
         "check",
         "bad.py"
       ],
-      "fail_keys": [
-        "errors"
-      ]
+      "fail_keys": ["rows"],
+      "fail_columns": ["code", "line", "col", "msg"]
     },
     {
       "id": "pyright",
@@ -325,6 +327,7 @@
     },
     {
       "id": "node-test",
+      "pass_keys": ["passed"],
       "name": "node --test",
       "binary": "node",
       "version_cmd": [

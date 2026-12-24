@@ -105,7 +105,11 @@ pub fn emit_eslint(
             return;
         }
         if exit_code == 0 {
-            CheckReport::pass_empty(duration_s).emit(pretty);
+            // Only our injected JSON formatter produces a report for clean files.
+            if pretty {
+                emit_json(&CheckReport::pass_empty(duration_s), true);
+            }
+            eprint!("{stderr}");
             return;
         }
     }

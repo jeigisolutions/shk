@@ -6,6 +6,8 @@ pub const LOG_FORMAT_ARG: &str = "--format=%h%x1f%cs%x1f%an%x1f%s";
 pub struct GitLogReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub author: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cols: Vec<&'static str>,
     pub rows: Vec<Vec<String>>,
@@ -31,38 +33,47 @@ pub fn parse_log_output(stdout: &str) -> GitLogReport {
         ));
     }
 
-    if raw_rows.is_empty() {
+    let Some(first) = raw_rows.first() else {
         return GitLogReport {
             author: None,
+            date: None,
             cols: Vec::new(),
             rows: Vec::new(),
         };
+    };
+    let author = raw_rows
+        .iter()
+        .all(|r| r.2 == first.2)
+        .then(|| first.2.clone());
+    let date =
+        (raw_rows.len() > 1 && raw_rows.iter().all(|r| r.1 == first.1)).then(|| first.1.clone());
+    let mut cols = vec!["sha"];
+    if date.is_none() {
+        cols.push("date");
     }
-
-    let first_author = &raw_rows[0].2;
-    let single_author = raw_rows.iter().all(|r| &r.2 == first_author);
-
-    if single_author {
-        let author = first_author.clone();
-        let rows = raw_rows
-            .into_iter()
-            .map(|(sha, date, _a, subject)| vec![sha, date, subject])
-            .collect();
-        GitLogReport {
-            author: Some(author),
-            cols: vec!["sha", "date", "subject"],
-            rows,
-        }
-    } else {
-        let rows = raw_rows
-            .into_iter()
-            .map(|(sha, date, author, subject)| vec![sha, date, author, subject])
-            .collect();
-        GitLogReport {
-            author: None,
-            cols: vec!["sha", "date", "author", "subject"],
-            rows,
-        }
+    if author.is_none() {
+        cols.push("author");
+    }
+    cols.push("subject");
+    let rows = raw_rows
+        .into_iter()
+        .map(|(sha, day, name, subject)| {
+            let mut row = vec![sha];
+            if date.is_none() {
+                row.push(day);
+            }
+            if author.is_none() {
+                row.push(name);
+            }
+            row.push(subject);
+            row
+        })
+        .collect();
+    GitLogReport {
+        author,
+        date,
+        cols,
+        rows,
     }
 }
 
@@ -89,5 +100,23 @@ mod tests {
         assert!(r.author.is_none());
         assert_eq!(r.cols, vec!["sha", "date", "author", "subject"]);
         assert_eq!(r.rows[1], vec!["e4f5a6b", "2026-12-19", "bob", "Feat B"]);
+    }
+
+    #[test]
+    fn shares_dates_independently_of_authors_without_shortening_subjects() {
+        let input = "a\x1f2026-12-20\x1fA\x1ffirst\nb\x1f2026-12-20\x1fB\x1fsecond — café";
+        let value = serde_json::to_value(parse_log_output(input)).unwrap();
+        assert_eq!(
+            value,
+            serde_json::json!({"date":"2026-12-20","cols":["sha","author","subject"],"rows":[["a","A","first"],["b","B","second — café"]]})
+        );
+        let shared =
+            serde_json::to_value(parse_log_output(&input.replace("\x1fB", "\x1fA"))).unwrap();
+        assert_eq!(shared["cols"], serde_json::json!(["sha", "subject"]));
+        assert_eq!(shared["rows"][1][1], "second — café");
+        assert_eq!(
+            serde_json::to_value(parse_log_output("")).unwrap(),
+            serde_json::json!({"rows":[]})
+        );
     }
 }

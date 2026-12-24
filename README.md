@@ -60,13 +60,24 @@ Run `shk git status` in a Git checkout or `shk --pretty cargo test` in a Rust pr
 
 ## How it works
 
-The command determines which fields appear in the JSON report. For example, `shk` requests Cargo's JSON diagnostics and Git's porcelain status, and parses the text that pytest and Xcode print. A clean diagnostic command prints `no error`. Warnings, errors and test results use compact JSON. Use `shk --pretty` to get indented JSON even for a clean check.
+The command determines which fields appear in the JSON report. For example, `shk` requests Cargo's JSON diagnostics and Git's porcelain status, and parses the text that pytest and Xcode print. Clean `cargo fmt --check` and `eslint` runs stay silent. Other clean diagnostic commands print `OK`. Warnings, errors and test results use compact JSON. Use `shk --pretty` to get indented JSON even for a clean check.
 
 - **Diagnostics.** Where a check groups warnings, each group keeps the count and every distinct reported location. Long values, messages and warning lists can make a report large.
+- **Passing tests.** A suite with 100 passes returns `{"passed":100}`. SHK keeps nonzero `ignored`, `skipped`, `xfailed`, `xpassed` and `warnings` counts. Node reports `todo` separately. Jest and Vitest include pending and todo tests in `skipped`. Use `--pretty` for the full summary with duration.
+- **Git log.** Read `rows` using the field order in `cols`. A shared author or date appears once at the top level and applies to every row.
+- **GitHub Actions.** `gh run view` keeps the run ID, workflow, state and distinct title. Job names appear under `passed`, `failed` or their specific state (such as `queued` or `cancelled`). Jobs with failed steps include `name` and `failed_steps`.
 - **Jest and Vitest.** SHK removes known runner frames and uses the test file’s stack frame for the failure line. It keeps helper frames and multiline diffs. When a comparison ends in a single pair of labeled values, SHK records them once in `expected` and `actual`.
 - **Test failures.** Reports include the test name and available source location, assertion and error details. For pytest, `assertion` holds the source expression when available and `message` carries pytest's rendered details. Operand order alone does not establish `actual` and `expected`, so pytest comparisons omit those fields. Expected failures and unexpected passes count toward the test total. Deselected tests do not.
 - **Exit codes.** When a wrapped command exits normally, `shk` forwards its exit code. Each captured output stream has a 64 MiB safety limit. Exceeding it stops the command and reports a capture failure with exit code 127.
 - **Scope.** Tool versions and output flags affect what the parser sees. The wrapper cannot recover text that a tool omits or shortens. It reads Vitest report files up to 64 MiB and falls back to inline output if the file is larger.
+
+### Reading Ruff diagnostics
+
+`shk ruff check` returns one row per violation. A shared `file` applies to every row. If paths differ, the first column holds the path. The `help` column appears when Ruff supplies fix instructions.
+
+```json
+{"file":"app.py","cols":["code","line","col","msg","help"],"rows":[["F401",1,8,"`os` imported but unused","Remove unused import: `os`"]]}
+```
 
 ### Reading ESLint diagnostics
 
@@ -76,7 +87,7 @@ SHK groups errors and warnings separately by rule and exact message. Each group 
 {"errors":[{"rule":"no-console","msg":"Unexpected console statement.","locations":["a.js:1:1","a.js:1:17","b.js:1:1"]}]}
 ```
 
-A clean run prints `no error`. A run that exceeds `--max-warnings` keeps the warnings, ESLint’s explanation and the failing exit code.
+A clean run exits 0 without printing a summary. A run that exceeds `--max-warnings` keeps the warnings, ESLint’s explanation and the failing exit code.
 
 ### Reading a pytest failure
 
@@ -86,7 +97,7 @@ Failing pytest runs put counts and `failures` at the top level. The test ID incl
 {"tests":1,"failed":1,"failures":[{"test":"test_roles.py::test_price","line":6,"assertion":"assert expected_price == actual_price","message":"assert 42 == 41"}]}
 ```
 
-Passing runs keep `status` and `totals`, including `duration_s`. The process exit code is pytest’s own.
+A passing run with one skipped test might return `{"passed":19,"skipped":1}`. SHK forwards pytest’s exit code.
 
 ### When you need the original output
 

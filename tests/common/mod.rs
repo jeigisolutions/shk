@@ -5,6 +5,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Keep the executable private to this process and forward the fake tool's exit status.
 pub fn tool_stdout(cmd: &[&str], summary: &str, code: i32) -> Vec<u8> {
+    tool_output(cmd, summary, code).stdout
+}
+
+pub fn tool_output(cmd: &[&str], summary: &str, code: i32) -> std::process::Output {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("shk-tool-{}-{id}", std::process::id()));
@@ -13,7 +17,7 @@ pub fn tool_stdout(cmd: &[&str], summary: &str, code: i32) -> Vec<u8> {
     let tool = dir.join(cmd[0]);
     fs::write(
         &tool,
-        "#!/bin/sh\nprintf '%s\\n' \"$REPORT\"\nexit \"$CODE\"\n",
+        "#!/bin/sh\n[ -z \"$REPORT\" ] || printf '%s\\n' \"$REPORT\"\nexit \"$CODE\"\n",
     )
     .unwrap();
     fs::set_permissions(&tool, fs::Permissions::from_mode(0o700)).unwrap();
@@ -27,5 +31,5 @@ pub fn tool_stdout(cmd: &[&str], summary: &str, code: i32) -> Vec<u8> {
         .unwrap();
     fs::remove_dir_all(&dir).unwrap();
     assert_eq!(output.status.code(), Some(code), "{output:?}");
-    output.stdout
+    output
 }

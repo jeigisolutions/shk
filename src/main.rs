@@ -32,7 +32,7 @@ USAGE:
   shk init [--all] [--dry-run] [--uninstall]   (wire coding agent hooks)
   shk hook                                     (PreToolUse stdin/stdout JSON rewriter)
 
-SUPPORTED (compact JSON, or `no error` for clean diagnostics):
+SUPPORTED (compact JSON, `OK` for clean checks, silent for clean ESLint and rustfmt):
 {supported}
 
   Works with `env VAR=VAL ...` prefixes and full paths (e.g. `/path/to/cargo`).

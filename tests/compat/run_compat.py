@@ -99,7 +99,9 @@ def verify_entry(entry: dict[str, Any], shk: str, tmp: Path, upgrade: bool = Fal
     p_res = run_cmd([shk, *entry["pass_cmd"]], cwd=work)
     p_data = parse_json(p_res.stdout)
     pass_keys = entry.get("pass_keys")
-    if entry.get("diagnostic") and p_res.stdout == "no error\n":
+    if entry.get("silent_pass"):
+        p_ok = p_res.returncode == 0 and not p_res.stdout and not p_res.stderr
+    elif entry.get("diagnostic") and p_res.stdout == "OK\n":
         p_ok = p_res.returncode == 0
     elif pass_keys:
         p_ok = p_res.returncode == 0 and bool(p_data and all(k in p_data for k in pass_keys))
@@ -117,6 +119,13 @@ def verify_entry(entry: dict[str, Any], shk: str, tmp: Path, upgrade: bool = Fal
     expect_zero = bool(entry.get("fail_expect_exit_zero", False))
     if expect_zero:
         f_ok = f_res.returncode == 0 and bool(f_data and any(k in f_data for k in fail_keys))
+    elif columns := entry.get("fail_columns"):
+        f_ok = (
+            f_res.returncode != 0
+            and f_data is not None
+            and all(key in f_data.get("cols", []) for key in columns)
+            and all(bool(f_data.get(k)) for k in fail_keys)
+        )
     elif count_keys := entry.get("fail_count_keys"):
         f_ok = (
             f_res.returncode != 0

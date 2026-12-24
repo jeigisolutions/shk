@@ -166,7 +166,7 @@ pub fn run_pytest(
         failures: parsed.failures,
     };
     match status {
-        Status::Pass => emit_json(&report, pretty),
+        Status::Pass => report.emit(pretty),
         Status::Fail => emit_json(&PytestFailureReport::from(report), pretty),
     }
 

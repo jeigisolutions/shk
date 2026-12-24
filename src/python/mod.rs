@@ -5,7 +5,7 @@ pub mod ruff;
 use std::env;
 
 use crate::python::pyright::parse_pyright_json;
-use crate::python::ruff::parse_ruff_json;
+use crate::python::ruff::emit_ruff;
 use crate::schema::CheckReport;
 use crate::util::{
     has_help_or_version, insert_flags_at, spawn_or_emit_fail, unwrap_js_runner,
@@ -88,24 +88,17 @@ pub fn run_python_check(
     };
 
     let cwd = env::current_dir().ok();
-    let report = match mode {
-        PythonCheckMode::RuffCheck => parse_ruff_json(
-            &captured.stdout,
-            &captured.stderr,
-            captured.exit_code,
-            captured.duration_s,
-            cwd.as_deref(),
-        ),
+    match mode {
+        PythonCheckMode::RuffCheck => emit_ruff(&captured, cwd.as_deref(), pretty),
         PythonCheckMode::Pyright => parse_pyright_json(
             &captured.stdout,
             &captured.stderr,
             captured.exit_code,
             captured.duration_s,
             cwd.as_deref(),
-        ),
-    };
-
-    report.emit(pretty);
+        )
+        .emit(pretty),
+    }
     captured.exit_code
 }
 
