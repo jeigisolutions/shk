@@ -1,0 +1,35 @@
+name: Live Compatibility Matrix
+
+on:
+  schedule:
+    # Weekly Monday 06:00 UTC — catches upstream CLI output/flag breaking changes
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  compat:
+    name: Live CLI Compatibility (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: astral-sh/setup-uv@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build shk (release)
+        run: cargo build --release --locked
+
+      - name: Run live pass+fail compatibility checks
+        run: uv run tests/compat/run_compat.py --shk ./target/release/shk

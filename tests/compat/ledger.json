@@ -1,0 +1,421 @@
+{
+  "tools": [
+    {
+      "id": "cargo-fmt",
+      "name": "cargo fmt --check",
+      "binary": "cargo",
+      "version_cmd": [
+        "cargo",
+        "fmt",
+        "--version"
+      ],
+      "verified_version": "rustfmt 1.8.0-stable (01f6ddf758 2026-02-11)",
+      "last_verified": "2026-12-23",
+      "setup_cmds": [
+        [
+          "cargo",
+          "init",
+          "--quiet",
+          "--name",
+          "fmtdemo"
+        ]
+      ],
+      "pass_cmd": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "fail_files": {
+        "src/main.rs": "fn main(){let x=1;println!(\"{}\",x);}\n"
+      },
+      "fail_cmd": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "fail_keys": [
+        "files"
+      ]
+    },
+    {
+      "id": "cargo-test",
+      "name": "cargo test",
+      "binary": "cargo",
+      "version_cmd": [
+        "cargo",
+        "--version"
+      ],
+      "verified_version": "cargo 1.93.1 (083ac5135 2025-12-15)",
+      "last_verified": "2026-12-23",
+      "setup_cmds": [
+        [
+          "cargo",
+          "init",
+          "--lib",
+          "--quiet",
+          "--name",
+          "tdemo"
+        ]
+      ],
+      "pass_cmd": [
+        "cargo",
+        "test"
+      ],
+      "fail_files": {
+        "src/lib.rs": "#[test]\nfn broken() { assert_eq!(\"a\", \"b\"); }\n"
+      },
+      "fail_cmd": [
+        "cargo",
+        "test"
+      ],
+      "fail_keys": [
+        "failures"
+      ]
+    },
+    {
+      "id": "cargo-nextest",
+      "name": "cargo nextest run",
+      "binary": "cargo-nextest",
+      "version_cmd": [
+        "cargo-nextest",
+        "--version"
+      ],
+      "upgrade_cmd": [
+        "brew",
+        "upgrade",
+        "cargo-nextest"
+      ],
+      "verified_version": "cargo-nextest 0.9.154",
+      "last_verified": "2026-12-23",
+      "setup_cmds": [
+        [
+          "cargo",
+          "init",
+          "--lib",
+          "--quiet",
+          "--name",
+          "nxdemo"
+        ]
+      ],
+      "pass_cmd": [
+        "cargo",
+        "nextest",
+        "run"
+      ],
+      "fail_files": {
+        "src/lib.rs": "#[test]\nfn broken() { assert_eq!(\"a\", \"b\"); }\n"
+      },
+      "fail_cmd": [
+        "cargo",
+        "nextest",
+        "run"
+      ],
+      "fail_keys": [
+        "failures"
+      ]
+    },
+    {
+      "id": "git",
+      "name": "git status/log",
+      "binary": "git",
+      "version_cmd": [
+        "git",
+        "--version"
+      ],
+      "verified_version": "git version 2.52.0",
+      "last_verified": "2026-12-23",
+      "setup_files": {
+        "a.txt": "hello\n"
+      },
+      "setup_cmds": [
+        [
+          "git",
+          "init",
+          "-q"
+        ],
+        [
+          "git",
+          "config",
+          "user.email",
+          "test@example.com"
+        ],
+        [
+          "git",
+          "config",
+          "user.name",
+          "Test"
+        ],
+        [
+          "git",
+          "add",
+          "a.txt"
+        ],
+        [
+          "git",
+          "commit",
+          "-q",
+          "-m",
+          "init"
+        ]
+      ],
+      "pass_cmd": [
+        "git",
+        "status"
+      ],
+      "pass_keys": [
+        "branch"
+      ],
+      "fail_cmd": [
+        "git",
+        "log",
+        "-n",
+        "5"
+      ],
+      "fail_expect_exit_zero": true,
+      "fail_keys": [
+        "rows"
+      ]
+    },
+    {
+      "id": "pytest",
+      "name": "pytest",
+      "binary": "uv",
+      "version_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "pytest",
+        "pytest",
+        "--version"
+      ],
+      "upgrade_cmd": [
+        "uv",
+        "run",
+        "--refresh",
+        "--with",
+        "pytest",
+        "pytest",
+        "--version"
+      ],
+      "verified_version": "pytest 9.2.0",
+      "last_verified": "2026-12-23",
+      "setup_files": {
+        "test_ok.py": "def test_ok():\n    assert 1 + 1 == 2\n",
+        "test_bad.py": "def test_bad():\n    assert \"a\" == \"b\"\n"
+      },
+      "pass_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "pytest",
+        "pytest",
+        "test_ok.py"
+      ],
+      "fail_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "pytest",
+        "pytest",
+        "test_bad.py"
+      ],
+      "fail_keys": [
+        "failures"
+      ]
+    },
+    {
+      "id": "ruff",
+      "name": "ruff check",
+      "binary": "uv",
+      "version_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "ruff",
+        "ruff",
+        "--version"
+      ],
+      "upgrade_cmd": [
+        "uv",
+        "run",
+        "--refresh",
+        "--with",
+        "ruff",
+        "ruff",
+        "--version"
+      ],
+      "verified_version": "ruff 0.17.8",
+      "last_verified": "2026-12-23",
+      "setup_files": {
+        "ok.py": "def ok(x: int) -> int:\n    return x + 1\n",
+        "bad.py": "import os\nx = 1\n"
+      },
+      "pass_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "ruff",
+        "ruff",
+        "check",
+        "ok.py"
+      ],
+      "fail_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "ruff",
+        "ruff",
+        "check",
+        "bad.py"
+      ],
+      "fail_keys": [
+        "errors"
+      ]
+    },
+    {
+      "id": "pyright",
+      "name": "pyright",
+      "binary": "uv",
+      "version_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "pyright",
+        "pyright",
+        "--version"
+      ],
+      "upgrade_cmd": [
+        "uv",
+        "run",
+        "--refresh",
+        "--with",
+        "pyright",
+        "pyright",
+        "--version"
+      ],
+      "verified_version": "pyright 1.1.414",
+      "last_verified": "2026-12-23",
+      "setup_files": {
+        "ok.py": "def ok(x: int) -> int:\n    return x + 1\n",
+        "bad.py": "def bad() -> int:\n    return \"nope\"\n"
+      },
+      "pass_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "pyright",
+        "pyright",
+        "ok.py"
+      ],
+      "fail_cmd": [
+        "uv",
+        "run",
+        "--with",
+        "pyright",
+        "pyright",
+        "bad.py"
+      ],
+      "fail_keys": [
+        "errors"
+      ]
+    },
+    {
+      "id": "node-test",
+      "name": "node --test",
+      "binary": "node",
+      "version_cmd": [
+        "node",
+        "--version"
+      ],
+      "verified_version": "v26.0.0",
+      "last_verified": "2026-12-23",
+      "setup_files": {
+        "ok.test.mjs": "import test from \"node:test\"; import assert from \"node:assert/strict\";\ntest(\"ok\", () => assert.equal(1 + 1, 2));\n",
+        "bad.test.mjs": "import test from \"node:test\"; import assert from \"node:assert/strict\";\ntest(\"bad\", () => assert.equal(\"a\", \"b\"));\n"
+      },
+      "pass_cmd": [
+        "node",
+        "--test",
+        "ok.test.mjs"
+      ],
+      "fail_cmd": [
+        "node",
+        "--test",
+        "bad.test.mjs"
+      ],
+      "fail_keys": [
+        "failures"
+      ]
+    },
+    {
+      "id": "tofu",
+      "name": "tofu validate/plan",
+      "binary": "tofu",
+      "version_cmd": [
+        "tofu",
+        "--version"
+      ],
+      "upgrade_cmd": [
+        "brew",
+        "upgrade",
+        "opentofu"
+      ],
+      "verified_version": "OpenTofu v1.13.13",
+      "last_verified": "2026-12-23",
+      "setup_files": {
+        "main.tf": "resource \"terraform_data\" \"ok\" {\n  input = \"hello\"\n}\n"
+      },
+      "setup_cmds": [
+        [
+          "tofu",
+          "init",
+          "-no-color"
+        ]
+      ],
+      "pass_cmd": [
+        "tofu",
+        "plan"
+      ],
+      "fail_files": {
+        "broken.tf": "output \"bad\" {\n  value = terraform_data.missing.output\n}\n"
+      },
+      "fail_cmd": [
+        "tofu",
+        "validate"
+      ],
+      "fail_keys": [
+        "errors"
+      ]
+    },
+    {
+      "id": "ansible",
+      "name": "ansible-playbook",
+      "binary": "ansible-playbook",
+      "version_cmd": [
+        "ansible-playbook",
+        "--version"
+      ],
+      "verified_version": "ansible-playbook [core 2.21.2]",
+      "last_verified": "2026-12-23",
+      "setup_files": {
+        "ok.yml": "- hosts: localhost\n  connection: local\n  gather_facts: false\n  tasks:\n    - debug:\n        msg: ok\n",
+        "bad.yml": "- hosts: localhost\n  connection: local\n  gather_facts: false\n  tasks:\n    - assert:\n        that: false\n        fail_msg: boom\n"
+      },
+      "pass_cmd": [
+        "ansible-playbook",
+        "-i",
+        "localhost,",
+        "ok.yml"
+      ],
+      "fail_cmd": [
+        "ansible-playbook",
+        "-i",
+        "localhost,",
+        "bad.yml"
+      ],
+      "fail_keys": [
+        "failures"
+      ]
+    }
+  ]
+}

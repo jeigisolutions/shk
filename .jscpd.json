@@ -1,0 +1,17 @@
+{
+  "threshold": 0,
+  "minLines": 10,
+  "minTokens": 70,
+  "format": ["rust"],
+  "reporters": ["console"],
+  "gitignore": true,
+  "ignore": [
+    "**/target/**",
+    "**/out/**",
+    "**/dist/**",
+    "**/work/**",
+    "**/docs/**",
+    "**/.worktrees/**",
+    "**/tests/samples/**"
+  ]
+}

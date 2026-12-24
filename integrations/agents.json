@@ -1,0 +1,165 @@
+{
+  "instructions_dest": ".config/shk/SHK.md",
+  "agents": [
+    {
+      "id": "codex",
+      "label": "Codex",
+      "detect_dir": ".codex",
+      "hook": {
+        "kind": "pretooluse_array",
+        "path": ".codex/hooks.json",
+        "matcher": "Bash",
+        "entry": {
+          "type": "command",
+          "command": "{{HOOK_CMD}}"
+        }
+      },
+      "instructions": {
+        "kind": "markdown_line",
+        "path": ".codex/AGENTS.md",
+        "line": "@{{SHK_MD}}"
+      }
+    },
+    {
+      "id": "claude",
+      "label": "Claude Code",
+      "detect_dir": ".claude",
+      "hook": {
+        "kind": "pretooluse_array",
+        "path": ".claude/settings.json",
+        "matcher": "Bash",
+        "entry": {
+          "type": "command",
+          "command": "{{HOOK_CMD}}"
+        }
+      },
+      "instructions": {
+        "kind": "markdown_line",
+        "path": ".claude/CLAUDE.md",
+        "line": "@{{SHK_MD}}"
+      }
+    },
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "detect_dir": ".config/opencode",
+      "hook": {
+        "kind": "plugin_file",
+        "asset": "opencode",
+        "path": ".config/opencode/plugins/shk.ts"
+      },
+      "instructions": {
+        "kind": "json_array",
+        "path": ".config/opencode/opencode.json",
+        "key": "instructions",
+        "value": "{{SHK_MD}}"
+      }
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini / Antigravity",
+      "detect_dir": ".gemini/config",
+      "hook": {
+        "kind": "named_section",
+        "path": ".gemini/config/hooks.json",
+        "section": "shk",
+        "value": {
+          "PreToolUse": [
+            {
+              "matcher": "run_command",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "{{HOOK_CMD}}",
+                  "timeout": 5
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "instructions": {
+        "kind": "markdown_line",
+        "path": ".gemini/config/GEMINI.md",
+        "line": "@[SHK]({{SHK_MD}})"
+      }
+    },
+    {
+      "id": "hermes",
+      "label": "Hermes Agent",
+      "detect_dir": ".hermes",
+      "hook": {
+        "kind": "plugin_bundle",
+        "asset": "hermes",
+        "dir": ".hermes/plugins/shk"
+      },
+      "instructions": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "vibe",
+      "label": "Mistral Vibe",
+      "detect_dir": ".vibe",
+      "hook": {
+        "kind": "toml_block",
+        "path": ".vibe/hooks.toml",
+        "marker": "shk",
+        "block": "[[hooks]]\nname = \"shk\"\ntype = \"pre_tool\"\nmatch = \"bash\"\ncommand = \"{{HOOK_CMD}}\"\ntimeout = 5.0\ndescription = \"Shrink (shk) semantic CLI output extractor\""
+      },
+      "instructions": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "copilot",
+      "label": "GitHub Copilot CLI",
+      "detect_dir": ".copilot",
+      "hook": {
+        "kind": "json_file",
+        "path": ".copilot/hooks/shk.json",
+        "value": {
+          "version": 1,
+          "hooks": {
+            "preToolUse": [
+              {
+                "type": "command",
+                "bash": "{{HOOK_CMD}}",
+                "timeoutSec": 5
+              }
+            ]
+          }
+        }
+      },
+      "instructions": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "windsurf",
+      "label": "Windsurf",
+      "detect_dir": ".codeium/windsurf",
+      "hook": {
+        "kind": "none"
+      },
+      "instructions": {
+        "kind": "markdown_line",
+        "path": ".codeium/windsurf/memories/global_rules.md",
+        "line": "@{{SHK_MD}}"
+      }
+    },
+    {
+      "id": "kimi",
+      "label": "Kimi AI",
+      "detect_dir": ".kimi",
+      "hook": {
+        "kind": "none"
+      },
+      "instructions": {
+        "kind": "markdown_line",
+        "path": ".kimi/KIMI.md",
+        "line": "@{{SHK_MD}}"
+      }
+    }
+  ]
+}

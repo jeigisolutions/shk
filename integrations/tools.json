@@ -1,0 +1,80 @@
+{
+  "tools": [
+    {
+      "id": "cargo",
+      "label": "cargo",
+      "summary": "check | c | build | b | clippy | doc | test | t | fmt --check | deny check | nextest run",
+      "binaries": ["cargo"]
+    },
+    {
+      "id": "git",
+      "label": "git",
+      "summary": "status | log | merge",
+      "binaries": ["git"]
+    },
+    {
+      "id": "pytest",
+      "label": "pytest",
+      "summary": "pytest | python -m pytest | uv run pytest",
+      "binaries": ["pytest"],
+      "runners": ["uv", "python", "python3"]
+    },
+    {
+      "id": "python",
+      "label": "python",
+      "summary": "ruff check | pyright | basedpyright",
+      "binaries": ["ruff", "pyright", "basedpyright"],
+      "runners": ["uv", "python", "python3", "npx"]
+    },
+    {
+      "id": "js",
+      "label": "js/ts",
+      "summary": "tsc | eslint | vitest run | jest | node --test",
+      "binaries": ["tsc", "eslint", "vitest", "jest", "node"],
+      "runners": ["npx", "bunx", "pnpm", "yarn"]
+    },
+    {
+      "id": "xcodebuild",
+      "label": "xcode",
+      "summary": "xcodebuild build | test | build-for-testing | analyze | archive",
+      "binaries": ["xcodebuild"]
+    },
+    {
+      "id": "swift",
+      "label": "swift",
+      "summary": "swift build | test",
+      "binaries": ["swift"]
+    },
+    {
+      "id": "docker",
+      "label": "docker",
+      "summary": "docker build | buildx build | compose build",
+      "binaries": ["docker"]
+    },
+    {
+      "id": "terraform",
+      "label": "terraform",
+      "summary": "terraform | tofu validate | plan | apply -auto-approve",
+      "binaries": ["terraform", "tofu"]
+    },
+    {
+      "id": "ansible",
+      "label": "ansible",
+      "summary": "ansible-playbook | uv run ansible-playbook",
+      "binaries": ["ansible-playbook"],
+      "runners": ["uv"]
+    },
+    {
+      "id": "kubectl",
+      "label": "kubectl",
+      "summary": "kubectl get | apply | rollout status",
+      "binaries": ["kubectl"]
+    },
+    {
+      "id": "gh",
+      "label": "gh",
+      "summary": "gh pr list|view|checks | run list|view | issue list|view",
+      "binaries": ["gh"]
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+# Shrink (`shk`) Benchmark Ledger
+
+All benchmarks compare **raw CLI output** vs **RTK (downstream text compressor)** vs **`shk` (semantic extractor)** on the exact same real-world repository and command flags.  
+Token counts are approximated as `ceil(chars / 4)` for apples-to-apples comparison across tools.
+
+---
+
+## 1. Rust (`cargo`) — Multi-Crate Workspace (933 tests, ~2,256 warnings, 1 failing test)
+
+Date: **2026-12-20**  
+Rust toolchain: `cargo 1.93.1`  
+Comparison: RTK (downstream text compressor) vs `shk` (release build)
+
+### Head-to-Head Results
+
+| Command | Mode | Exit | Lines | Bytes | ~Tokens | Savings vs Raw | Wall Time |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `cargo check --offline` | raw | 0 | 15,792 | 476,382 | 119,096 | — | 16,564ms *(cold)* |
+| `cargo check --offline` | RTK | 0 | 13,646 | 473,353 | 118,339 | -0.6% | 732ms |
+| `cargo check --offline` | **shk** | 0 | **1** | **3,790** | **948** | **-99.2%** | **367ms** |
+| `env RUST_LOG=info /.../cargo check --offline` | RTK | 0 | 13,646 | 473,353 | 118,339 | -0.6% *(pass-through fallback)* | — |
+| `env RUST_LOG=info /.../cargo check --offline` | **shk** | 0 | **1** | **3,790** | **948** | **-99.2%** | **367ms** |
+| `cargo clippy --offline` | raw | 0 | 17,912 | 568,388 | 142,095 | — | 14,432ms *(cold)* |
+| `cargo clippy --offline` | RTK | 0 | 104 | 3,573 | 883 | -99.4% | 467ms |
+| `cargo clippy --offline` | **shk** | 0 | **1** | **3,804** | **951** | **-99.3%** | **431ms** |
+| `cargo test --offline` | raw | 101 | 1,642 | 121,304 | 30,326 | — | 146,099ms |
+| `cargo test --offline` | RTK | 101 | 11 | 752 | 188 | -99.4% | 146,323ms |
+| `cargo test --offline` | **shk** | 101 | **1** | **501** | **126** | **-99.6%** | **131,190ms** |
+
+### Exact Sample Outputs
+
+**`shk cargo test --offline` on a 933-test Rust workspace (501 bytes / ~126 tokens, down from 1,642 lines / 121 KB):**
+```json
+{"status":"fail","totals":{"tests":933,"failed":1,"ignored":20,"warnings":74,"duration_s":131.19},"failures":[{"test":"ui::design_system::audit::production_renderers_cannot_introduce_local_color_literals","file":"src/ui/design_system/audit.rs","line":149,"message":"src/ui/architecture/style.rs:525: move this color to assets/ui.theme.json | src/ui/architecture/style.rs:568: move this color to assets/ui.theme.json | src/ui/architecture/dashboard.rs:2064: move this color to assets/ui.theme.json"}]}
+```
+
+**`shk cargo test` on `shk` itself (all passing, 56 bytes / ~14 tokens):**
+```json
+{"status":"pass","totals":{"tests":8,"duration_s":0.08}}
+```
+
+**`shk --pretty cargo test` on a minimal `assert_eq!` failure (exit code `101`):**
+```json
+{
+  "status": "fail",
+  "totals": {
+    "tests": 2,
+    "failed": 1,
+    "duration_s": 0.51
+  },
+  "failures": [
+    {
+      "test": "tests::test_b",
+      "file": "src/lib.rs",
+      "line": 10,
+      "assertion": "assertion `left == right` failed",
+      "actual": "\"List emptied\"",
+      "expected": "\"DUXList emptied\""
+    }
+  ]
+}
+```
+
+---
+
+## 2. Git (`status`, `log`, `diff`, `show`) — Multi-Crate Rust Workspace
+
+Date: **2026-12-20**
+
+| Command | Mode | Lines | Bytes | ~Tokens | Savings vs Raw | Wall Time |
+|---|---|---:|---:|---:|---:|---:|
+| `git status` *(dirty, 52 lines)* | raw | 52 | 2,051 | 513 | — | 139ms |
+| `git status` | RTK | 38 | 1,407 | 352 | -31.4% | 76ms |
+| `git status` | **shk** | 1 | 1,476 | **369** | **-28.1%** | 326ms |
+| `git log -n 15` | raw | 93 | 3,372 | 843 | — | 8ms |
+| `git log -n 15` | RTK | 16 | 1,718 | 430 | -49.0% | 13ms |
+| `git log -n 15` | **shk** *(columnar + hoisted author)* | 1 | **1,493** | **374** | **-55.6%** | **10ms** |
+| `git diff HEAD~1..HEAD` *(4,037 lines)* | raw | 4,037 | 186,298 | 46,561 | — | 14ms |
+| `git diff HEAD~1..HEAD` | RTK *(truncates at ~560 lines)* | 561 | 22,403 | 5,601 | -88.0% *(lossy)* | 24ms |
+| `git diff HEAD~1..HEAD` | shk *(JSON-escaped hunks)* | 1 | 192,052 | 47,999 | **+3.1% (regression!)** | **13ms** |
+| `git show HEAD` *(4,043 lines)* | raw | 4,043 | 186,528 | 46,618 | — | 10ms |
+| `git show HEAD` | RTK *(truncates at ~560 lines)* | 560 | 22,522 | 5,631 | -87.9% *(lossy)* | 37ms |
+| `git show HEAD` | shk *(JSON-escaped hunks)* | 1 | 192,228 | 48,043 | **+3.1% (regression!)** | **12ms** |
+
+### Key Finding on `git diff` / `git show` (Dropped)
+- **JSON escaping expands large code/diff blobs**: embedding 4,000 lines of source code inside JSON strings escapes every `"` → `\"` and newline → `\n`, adding ~3% overhead compared to raw unified diff.
+- **Decision**: `git diff` and `git show` were intentionally removed from `shk`. There is nothing semantic to extract from a verbatim code diff; `shk` keeps `git status`, `git log`, and `git merge` only.
+
+---
+
+## 3. Python (`pytest` / `uv run pytest`)
+
+Date: **2026-12-20**  
+Runtime: `Python 3.14.2`, `pytest 9.2.0` via `uv run --with pytest pytest`
+
+| Command | Mode | Exit | Bytes | ~Tokens | Savings vs Raw | Wall Time |
+|---|---|---:|---:|---:|---:|---:|
+| `uv run --with pytest pytest` *(20 pass)* | raw | 0 | 363 | 91 | — | 586ms |
+| `uv run --with pytest pytest` *(20 pass)* | RTK | 0 | 363 | 91 | 0.0% *(missed `uv run`)* | 472ms |
+| `uv run --with pytest pytest` *(20 pass)* | **shk** | 0 | **58** | **15** | **-83.5%** | **430ms** |
+| `uv run --with pytest pytest` *(1/2 fail)* | raw | 1 | 932 | 233 | — | 440ms |
+| `uv run --with pytest pytest` *(1/2 fail)* | RTK | 1 | 932 | 233 | 0.0% *(missed `uv run`)* | 455ms |
+| `uv run --with pytest pytest` *(1/2 fail)* | **shk** | 1 | **256** | **64** | **-72.5%** | **452ms** |
+| `.venv/bin/pytest` *(2,025 tests, 1 fail)* | raw | 1 | 18,663 | 4,666 | — | 91,434ms |
+| `.venv/bin/pytest` *(2,025 tests, 1 fail)* | RTK | 1 | 18,663 | 4,666 | 0.0% *(missed full path)* | 89,761ms |
+| `.venv/bin/pytest` *(2,025 tests, 1 fail)* | **shk** | 1 | **468** | **117** | **-97.5%** *(40× smaller)* | 90,385ms |
+
+**Exact `shk` outputs:**
+```json
+{"status":"pass","totals":{"tests":20,"duration_s":0.01}}
+```
+```json
+{"status":"fail","totals":{"tests":2,"failed":1,"duration_s":0.01},"failures":[{"test":"test_x.py::test_b","file":"test_x.py","line":5,"assertion":"assert \"List emptied\" == \"DUXList emptied\"","actual":"'List emptied'","expected":"'DUXList emptied'"}]}
+```
+
+---
+
+## 4. Xcode (`xcodebuild`) — Native Swift macOS App & Ionic/Capacitor iOS App
+
+Date: **2026-12-20**  
+Toolchain: `Xcode 26.2` (`Build 17C52`)
+
+| Project | Mode | Exit | Lines | Bytes | ~Tokens | Savings vs Raw | Wall Time |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Ionic/Capacitor iOS app *(CocoaPods)* | raw | 0 | 6,048 | 1,613,754 | 403,425 | — | 42,655ms *(cold)* |
+| Ionic/Capacitor iOS app | RTK | 0 | 63 | 5,765 | 1,428 | -99.6% | 1,749ms |
+| Ionic/Capacitor iOS app | **shk** | 0 | **1** | **70** | **18** | **-99.996%** *(79× smaller)* | **1,709ms** |
+| Native Swift macOS app | raw | 0 | 2,616 | 331,293 | 82,824 | — | 18,750ms *(cold)* |
+| Native Swift macOS app | RTK | 0 | 28 | 3,154 | 789 | -99.0% | 1,422ms |
+| Native Swift macOS app | **shk** | 0 | **1** | **71** | **18** | **-99.98%** *(44× smaller)* | **1,284ms** |
+| Native Swift macOS app *(failing compile)* | raw | 65 | 1,795 | 269,118 | 67,280 | — | 10,309ms *(cold)* |
+| Native Swift macOS app *(failing compile)* | RTK | 65 | 71 | 23,096 | 5,774 | -91.4% | 4,220ms |
+| Native Swift macOS app *(failing compile)* | **shk** | 65 | **1** | **213** | **54** | **-99.92%** *(107× smaller)* | **2,508ms** |
+| Swift package *(failing XCTest, 1/2)* | raw | 65 | 369 | 52,305 | 13,076 | — | 21,709ms *(cold)* |
+| Swift package *(failing XCTest, 1/2)* | RTK | 65 | 52 | 3,474 | 868 | -93.4% | 11,092ms |
+| Swift package *(failing XCTest, 1/2)* | **shk** | 65 | **1** | **350** | **88** | **-99.3%** *(10× smaller)* | **10,449ms** |
+
+**Exact `shk xcodebuild` outputs:**
+- Pass (70 bytes / 18 tokens):
+```json
+{"status":"pass","totals":{"errors":0,"warnings":0,"duration_s":1.28}}
+```
+- Failing compile on native Swift macOS app (213 bytes / 54 tokens):
+```json
+{"status":"fail","totals":{"errors":1,"warnings":0,"duration_s":2.5},"errors":[{"file":"App/Utilities.swift","line":53,"msg":"cannot convert return expression of type 'String' to return type 'Int'"}]}
+```
+- Failing XCTest (350 bytes / 88 tokens):
+```json
+{"status":"fail","totals":{"tests":2,"failed":1,"duration_s":10.44},"failures":[{"test":"-[DemoTests.DemoTests testFail]","file":"/tmp/shk-xcode-fail/Tests/DemoTests/DemoTests.swift","line":10,"actual":"\"List emptied\"","expected":"\"DUXList emptied\"","message":"XCTAssertEqual failed: (\"List emptied\") is not equal to (\"DUXList emptied\")"}]}
+```
+
+
+---
+
+## 5. Terraform / OpenTofu (`validate`, `plan`, `apply -auto-approve`)
+
+Date: **2026-12-23**  
+Toolchain: `OpenTofu v1.13.13` (18-resource local `terraform_data` topology)
+
+| Command | Mode | Exit | Lines | Bytes | ~Tokens | Savings vs Raw | Wall Time |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `tofu plan` *(0 changes)* | raw | 0 | 21 | 1,998 | 500 | — | 36ms |
+| `tofu plan` *(0 changes)* | **shk** | 0 | **1** | **78** | **20** | **-96.0%** | 38ms |
+| `tofu plan` *(+18 resources)* | raw | 0 | 285 | 11,895 | 2,936 | — | 44ms |
+| `tofu plan` *(+18 resources)* | **shk** | 0 | **1** | **1,200** | **300** | **-89.8%** | 45ms |
+| `tofu apply -auto-approve` *(+18)* | raw | 0 | 319 | 14,704 | 3,676 | — | 50ms |
+| `tofu apply -auto-approve` *(+18)* | **shk** | 0 | **1** | **1,992** | **498** | **-86.5%** | **49ms** |
+| `tofu validate` *(fail, HCL error)* | raw | 1 | 9 | 450 | 108 | — | 23ms |
+| `tofu validate` *(fail, HCL error)* | **shk** | 1 | **1** | **260** | **65** | **-39.8%** | 25ms |
+
+---
+
+## 6. Ansible (`ansible-playbook`)
+
+Date: **2026-12-23**  
+Toolchain: `ansible-core 2.21.2` (`localhost` local connection)
+
+| Command | Mode | Exit | Lines | Bytes | ~Tokens | Savings vs Raw | Wall Time |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 17-task playbook *(pass)* | raw | 0 | 78 | 2,804 | 701 | — | 4,465ms |
+| 17-task playbook *(pass)* | **shk** | 0 | **1** | **77** | **20** | **-97.2%** | 6,177ms |
+| 5-task playbook *(fail, `assert`)* | raw | 2 | 38 | 1,406 | 352 | — | 2,532ms |
+| 5-task playbook *(fail, `assert`)* | **shk** | 2 | **1** | **195** | **49** | **-86.1%** | **1,417ms** |
+
+---
+
+## 7. GitHub CLI (`gh`)
+
+Date: **2026-12-23**  
+Toolchain: `gh v2.101.0` (live read-only queries against `rust-lang/cargo` and `cli/cli`)
+
+| Command | Mode | Exit | Lines | Bytes | ~Tokens | Savings vs Raw | Wall Time |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `gh pr checks 17971 -R rust-lang/cargo` | raw | 0 | 30 | 3,246 | 812 | — | 1,539ms |
+| `gh pr checks 17971 -R rust-lang/cargo` | **shk** | 0 | **1** | **25** | **7** | **-99.1%** | **1,313ms** |
+| `gh issue view 17972 -R rust-lang/cargo` | raw | 0 | 161 | 6,279 | 1,543 | — | 1,228ms |
+| `gh issue view 17972 -R rust-lang/cargo` | **shk** | 0 | **1** | **179** | **45** | **-97.1%** | **718ms** |
+| `gh pr view 17971 -R rust-lang/cargo` | raw | 0 | 34 | 1,500 | 374 | — | 1,464ms |
+| `gh pr view 17971 -R rust-lang/cargo` | **shk** | 0 | **1** | **195** | **49** | **-86.9%** | **787ms** |
+| `gh run view 51371992518 -R cli/cli` | raw | 0 | 9 | 295 | 73 | — | 2,619ms |
+| `gh run view 51371992518 -R cli/cli` | **shk** | 0 | **1** | **159** | **40** | **-45.2%** | **1,437ms** |
+| `gh run list -R cli/cli -L 10` | raw | 0 | 10 | 1,420 | 355 | — | 1,331ms |
+| `gh run list -R cli/cli -L 10` | **shk** | 0 | **1** | **1,039** | **260** | **-26.8%** | **1,062ms** |
+
+---
+
+## 8. Docker (`docker build`) & Kubernetes (`kubectl`)
+
+Date: **2026-12-23**  
+Toolchain: Colima Docker + `kubectl v1.35.0` against live `k3s v1.33.4+k3s1`
+
+| Command | Mode | Exit | Lines | Bytes | ~Tokens | Savings vs Raw |
+|---|---|---:|---:|---:|---:|---:|
+| `docker build --no-cache` *(pass)* | raw | 0 | 40 | 1,713 | 429 | — |
+| `docker build --no-cache` *(pass)* | **shk** | 0 | **1** | **67** | **17** | **-96.0%** |
+| `docker build --no-cache` *(fail)* | raw | 1 | 33 | 1,191 | 298 | — |
+| `docker build --no-cache` *(fail)* | **shk** | 1 | **1** | **148** | **37** | **-87.6%** |
+| `kubectl get pods -A` | raw `-o json` | 0 | 868 | 36,901 | 9,226 | — |
+| `kubectl get pods -A` | **shk** | 0 | **1** | **333** | **84** | **-99.1%** *(vs `-o json`)* |
+| `kubectl apply -f manifest.yaml` *(unchanged)* | raw | 0 | 3 | 92 | 23 | — |
+| `kubectl apply -f manifest.yaml` *(unchanged)* | **shk** | 0 | **1** | **32** | **8** | **-65.2%** |
+| `kubectl rollout status deploy/shk-demo` | raw | 0 | 2 | 140 | 35 | — |
+| `kubectl rollout status deploy/shk-demo` | **shk** | 0 | **1** | **96** | **24** | **-31.4%** |

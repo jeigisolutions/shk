@@ -1,0 +1,315 @@
+{
+  "suites": [
+    {
+      "id": "rust-fd",
+      "ecosystem": "Rust",
+      "repo": "https://github.com/sharkdp/fd.git",
+      "binary": "cargo",
+      "cases": [
+        {
+          "name": "cargo check (fd)",
+          "pass_cmd": ["cargo", "check"],
+          "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_broken() -> u32 { \"bad\" }\n" },
+          "fail_cmd": ["cargo", "check"],
+          "fail_keys": ["errors"]
+        },
+        {
+          "name": "cargo clippy (fd)",
+          "pass_cmd": ["cargo", "clippy"],
+          "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_broken_clippy() -> u32 { \"bad\" }\n" },
+          "fail_cmd": ["cargo", "clippy"],
+          "fail_keys": ["errors"]
+        },
+        {
+          "name": "cargo doc (fd)",
+          "pass_cmd": ["cargo", "doc", "--no-deps"],
+          "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_broken_doc(\n" },
+          "fail_cmd": ["cargo", "doc", "--no-deps"],
+          "fail_keys": ["errors"]
+        },
+        {
+          "name": "cargo test (fd)",
+          "pass_cmd": ["cargo", "test", "--bin", "fd"],
+          "inject_append": { "file": "src/main.rs", "text": "\n#[cfg(test)] mod _shk_t { #[test] fn _shk_fail() { assert_eq!(\"actual\", \"expected\"); } }\n" },
+          "fail_cmd": ["cargo", "test", "--bin", "fd"],
+          "fail_keys": ["failures"]
+        },
+        {
+          "name": "cargo fmt --check (fd)",
+          "pass_cmd": ["cargo", "fmt", "--check"],
+          "inject_append": { "file": "src/main.rs", "text": "\nfn _shk_unfmt(){let x=1;let _=x;}\n" },
+          "fail_cmd": ["cargo", "fmt", "--check"],
+          "fail_keys": ["files"]
+        }
+      ]
+    },
+    {
+      "id": "git-fd",
+      "ecosystem": "Git",
+      "repo": "https://github.com/sharkdp/fd.git",
+      "binary": "git",
+      "cases": [
+        {
+          "name": "git status & log (fd)",
+          "pass_cmd": ["git", "status"],
+          "pass_keys": ["branch"],
+          "fail_cmd": ["git", "log", "-n", "15"],
+          "fail_expect_exit_zero": true,
+          "fail_keys": ["rows"]
+        },
+        {
+          "name": "git merge conflict (fd)",
+          "setup_cmds": [
+            ["git", "config", "user.email", "corpus@example.com"],
+            ["git", "config", "user.name", "Corpus"],
+            ["git", "checkout", "-b", "shk-branch-a"],
+            ["sh", "-c", "printf 'lineA\\n' > SHK_CONFLICT.txt && git add SHK_CONFLICT.txt && git commit -q -m a"],
+            ["git", "checkout", "-"],
+            ["sh", "-c", "printf 'lineB\\n' > SHK_CONFLICT.txt && git add SHK_CONFLICT.txt && git commit -q -m b"]
+          ],
+          "pass_cmd": ["git", "status"],
+          "pass_keys": ["branch"],
+          "fail_cmd": ["git", "merge", "shk-branch-a"],
+          "between_fail_cmds": [["git", "merge", "--abort"]],
+          "fail_keys": ["conflicts"]
+        }
+      ]
+    },
+    {
+      "id": "python-httpx",
+      "ecosystem": "Python",
+      "repo": "https://github.com/encode/httpx.git",
+      "binary": "uv",
+      "setup_cmds": [
+        ["uv", "venv", ".venv"],
+        ["uv", "pip", "install", "--python", ".venv/bin/python", "-q", "-e", ".", "pytest", "ruff", "pyright", "trio", "trustme", "uvicorn", "chardet", "brotli", "zstandard", "socksio"]
+      ],
+      "cases": [
+        {
+          "name": "pytest (httpx)",
+          "pass_cmd": [".venv/bin/pytest", "tests/test_status_codes.py"],
+          "inject_append": { "file": "tests/test_status_codes.py", "text": "\ndef test_shk_injected_fail():\n    assert 'httpx' == 'broken'\n" },
+          "fail_cmd": [".venv/bin/pytest", "tests/test_status_codes.py"],
+          "fail_keys": ["failures"]
+        },
+        {
+          "name": "ruff check (httpx)",
+          "pass_cmd": [".venv/bin/ruff", "check", "httpx"],
+          "inject_append": { "file": "httpx/_utils.py", "text": "\nimport os as _shk_unused_os\n" },
+          "fail_cmd": [".venv/bin/ruff", "check", "httpx/_utils.py"],
+          "fail_keys": ["errors"]
+        },
+        {
+          "name": "pyright (httpx)",
+          "pass_cmd": [".venv/bin/pyright", "httpx/_status_codes.py"],
+          "inject_append": { "file": "httpx/_status_codes.py", "text": "\ndef _shk_bad_type() -> int:\n    return 'not_an_int'\n" },
+          "fail_cmd": [".venv/bin/pyright", "httpx/_status_codes.py"],
+          "fail_keys": ["errors"]
+        }
+      ]
+    },
+    {
+      "id": "js-dayjs",
+      "ecosystem": "JS/TS",
+      "repo": "https://github.com/iamkun/dayjs.git",
+      "binary": "npm",
+      "setup_cmds": [
+        ["npm", "install", "--silent", "--no-audit", "--no-fund"]
+      ],
+      "cases": [
+        {
+          "name": "jest (dayjs)",
+          "pass_cmd": ["npx", "jest", "test/parse.test.js"],
+          "inject_append": { "file": "test/parse.test.js", "text": "\nit('shk injected fail', () => { expect('2026').toBe('1999'); });\n" },
+          "fail_cmd": ["npx", "jest", "test/parse.test.js"],
+          "fail_keys": ["failures"]
+        },
+        {
+          "name": "eslint (dayjs)",
+          "pass_cmd": ["npx", "eslint", "src/constant.js"],
+          "inject_append": { "file": "src/constant.js", "text": "\nconst _shk_unused = 1\n" },
+          "fail_cmd": ["npx", "eslint", "src/constant.js"],
+          "fail_keys": ["errors"]
+        }
+      ]
+    },
+    {
+      "id": "ts-immer",
+      "ecosystem": "JS/TS",
+      "repo": "https://github.com/immerjs/immer.git",
+      "binary": "npm",
+      "setup_cmds": [
+        ["npm", "install", "--silent", "--no-audit", "--no-fund", "--legacy-peer-deps"]
+      ],
+      "cases": [
+        {
+          "name": "tsc (immer)",
+          "pass_cmd": ["npx", "tsc", "--noEmit", "--skipLibCheck"],
+          "inject_append": { "file": "src/immer.ts", "text": "\nexport const _shkBadTs: number = 'oops';\n" },
+          "fail_cmd": ["npx", "tsc", "--noEmit", "--skipLibCheck"],
+          "fail_keys": ["errors"]
+        },
+        {
+          "name": "vitest run (immer)",
+          "pass_cmd": ["npx", "vitest", "run", "__tests__/base.js"],
+          "inject_append": { "file": "__tests__/base.js", "text": "\ntest('shk injected vitest fail', () => { expect('immer').toBe('broken'); });\n" },
+          "fail_cmd": ["npx", "vitest", "run", "__tests__/base.js"],
+          "fail_keys": ["failures"]
+        }
+      ]
+    },
+    {
+      "id": "swift-argparser",
+      "ecosystem": "Xcode/Swift",
+      "repo": "https://github.com/apple/swift-argument-parser.git",
+      "binary": "swift",
+      "cases": [
+        {
+          "name": "swift build (swift-argument-parser)",
+          "pass_cmd": ["swift", "build"],
+          "inject_append": { "file": "Sources/ArgumentParser/Parsable Types/ParsableCommand.swift", "text": "\nfunc _shkBadSwift() -> Int { return \"oops\" }\n" },
+          "fail_cmd": ["swift", "build"],
+          "fail_keys": ["errors"]
+        },
+        {
+          "name": "swift test (swift-argument-parser)",
+          "pass_cmd": ["swift", "test", "--filter", "NameSpecificationTests"],
+          "inject_append": { "file": "Tests/ArgumentParserUnitTests/NameSpecificationTests.swift", "text": "\nimport XCTest\nfinal class ShkInjectedTests: XCTestCase { func testShkFail() { XCTAssertEqual(\"a\", \"b\") } }\n" },
+          "fail_cmd": ["swift", "test", "--filter", "ShkInjectedTests"],
+          "fail_keys": ["failures"]
+        }
+      ]
+    },
+    {
+      "id": "tofu-multimodule",
+      "ecosystem": "Terraform/OpenTofu",
+      "binary": "tofu",
+      "inline_files": {
+        "modules/service/main.tf": "variable \"name\" { type = string }\nvariable \"replicas\" { type = number }\nresource \"terraform_data\" \"svc\" {\n  count = var.replicas\n  input = \"${var.name}-${count.index}\"\n}\noutput \"ids\" { value = [for r in terraform_data.svc : r.id] }\n",
+        "main.tf": "module \"api\" {\n  source   = \"./modules/service\"\n  name     = \"api\"\n  replicas = 6\n}\nmodule \"worker\" {\n  source   = \"./modules/service\"\n  name     = \"worker\"\n  replicas = 6\n}\nmodule \"web\" {\n  source   = \"./modules/service\"\n  name     = \"web\"\n  replicas = 4\n}\n"
+      },
+      "setup_cmds": [["tofu", "init", "-no-color"]],
+      "cases": [
+        {
+          "name": "tofu validate (multi-module)",
+          "pass_cmd": ["tofu", "validate"],
+          "inject_append": { "file": "modules/service/main.tf", "text": "\noutput \"broken\" { value = terraform_data.missing.id }\n" },
+          "fail_cmd": ["tofu", "validate"],
+          "fail_keys": ["errors"]
+        },
+        {
+          "name": "tofu plan (16-resource multi-module)",
+          "pass_cmd": ["tofu", "plan"],
+          "inject_append": { "file": "main.tf", "text": "\nlocals { bad = file(\"/tmp/nonexistent-shk-corpus.json\") }\n" },
+          "fail_cmd": ["tofu", "plan"],
+          "fail_keys": ["errors"]
+        },
+        {
+          "name": "tofu apply -auto-approve (16-resource multi-module)",
+          "pass_cmd": ["tofu", "apply", "-auto-approve"],
+          "inject_append": { "file": "main.tf", "text": "\nlocals { bad = file(\"/tmp/nonexistent-shk-corpus.json\") }\n" },
+          "fail_cmd": ["tofu", "apply", "-auto-approve"],
+          "fail_keys": ["errors"]
+        }
+      ]
+    },
+    {
+      "id": "ansible-multiplay",
+      "ecosystem": "Ansible",
+      "binary": "ansible-playbook",
+      "inline_files": {
+        "inventory.ini": "[local]\nlocalhost ansible_connection=local\n[ghost]\n192.0.2.1 ansible_ssh_common_args='-o ConnectTimeout=1 -o BatchMode=yes'\n",
+        "pass.yml": "- name: Play 1 - Loop and facts\n  hosts: local\n  gather_facts: false\n  tasks:\n    - name: Set service list\n      set_fact:\n        services: [api, web, worker, auth, billing, search]\n    - name: Validate each service\n      debug:\n        msg: \"checking {{ item }}\"\n      loop: \"{{ services }}\"\n    - name: Block with rescue\n      block:\n        - name: Intentional rescued error\n          fail:\n            msg: transient\n      rescue:\n        - name: Recover cleanly\n          debug:\n            msg: recovered\n- name: Play 2 - Final assertions\n  hosts: local\n  gather_facts: false\n  tasks:\n    - name: Assert service count\n      assert:\n        that: \"services | length == 6\"\n",
+        "fail_loop.yml": "- name: Failing loop play\n  hosts: local\n  gather_facts: false\n  tasks:\n    - name: Check ports\n      assert:\n        that: \"item != 8080\"\n        fail_msg: \"Port {{ item }} is already reserved\"\n      loop: [80, 443, 8080]\n",
+        "fail_unreachable.yml": "- name: Unreachable host play\n  hosts: ghost\n  gather_facts: false\n  tasks:\n    - name: Ping ghost\n      ping:\n"
+      },
+      "cases": [
+        {
+          "name": "ansible-playbook (multi-play loop + block/rescue)",
+          "pass_cmd": ["ansible-playbook", "-i", "inventory.ini", "pass.yml"],
+          "fail_cmd": ["ansible-playbook", "-i", "inventory.ini", "fail_loop.yml"],
+          "fail_keys": ["failures"]
+        },
+        {
+          "name": "ansible-playbook (unreachable host)",
+          "pass_cmd": ["ansible-playbook", "-i", "inventory.ini", "pass.yml"],
+          "fail_cmd": ["ansible-playbook", "-i", "inventory.ini", "fail_unreachable.yml"],
+          "fail_keys": ["failures"]
+        }
+      ]
+    },
+    {
+      "id": "gh-oss",
+      "ecosystem": "GitHub CLI",
+      "binary": "gh",
+      "cases": [
+        {
+          "name": "gh pr view / checks (rust-lang/cargo)",
+          "pass_cmd": ["gh", "pr", "checks", "17971", "-R", "rust-lang/cargo"],
+          "pass_keys": ["total"],
+          "fail_cmd": ["gh", "pr", "view", "999999999", "-R", "cli/cli"],
+          "fail_keys": ["msg"]
+        },
+        {
+          "name": "gh issue list / run list (cli/cli)",
+          "pass_cmd": ["gh", "run", "list", "-R", "cli/cli", "-L", "10"],
+          "pass_keys": ["rows"],
+          "fail_cmd": ["gh", "issue", "view", "999999999", "-R", "cli/cli"],
+          "fail_keys": ["msg"]
+        }
+      ]
+    },
+    {
+      "id": "docker-multistage",
+      "ecosystem": "Docker",
+      "binary": "docker",
+      "requires_docker": true,
+      "inline_files": {
+        "Dockerfile.ok": "FROM alpine:3.20 AS builder\nWORKDIR /build\nRUN for i in 1 2 3 4 5; do echo \"building module $i\"; done && echo \"ok\" > artifact.txt\nFROM alpine:3.20 AS runtime\nCOPY --from=builder /build/artifact.txt /app/artifact.txt\nRUN cat /app/artifact.txt\n",
+        "Dockerfile.fail": "FROM alpine:3.20 AS builder\nWORKDIR /build\nRUN echo \"compiling...\" && echo \"fatal: missing dependency foo\" >&2 && exit 1\nFROM alpine:3.20 AS runtime\nCOPY --from=builder /build/out /app/out\n"
+      },
+      "cases": [
+        {
+          "name": "docker build (multi-stage)",
+          "pass_cmd": ["docker", "build", "--no-cache", "-f", "Dockerfile.ok", "-t", "shk-corpus:ok", "."],
+          "fail_cmd": ["docker", "build", "--no-cache", "-f", "Dockerfile.fail", "-t", "shk-corpus:fail", "."],
+          "fail_keys": ["error"]
+        }
+      ]
+    },
+    {
+      "id": "kubectl-k3s",
+      "ecosystem": "Kubernetes",
+      "binary": "kubectl",
+      "requires_k8s": true,
+      "inline_files": {
+        "ok.yaml": "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: shk-corpus\n---\napiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app-cfg\n  namespace: shk-corpus\ndata:\n  ENV: prod\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  namespace: shk-corpus\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n        - name: busybox\n          image: rancher/mirrored-library-busybox:1.36.1\n          command: [\"sh\", \"-c\", \"sleep 3600\"]\n",
+        "crash.yaml": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: crasher\n  namespace: shk-corpus\nspec:\n  containers:\n    - name: bad\n      image: rancher/mirrored-library-busybox:1.36.1\n      command: [\"sh\", \"-c\", \"echo boom && exit 1\"]\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: badimg\n  namespace: shk-corpus\nspec:\n  containers:\n    - name: missing\n      image: nonexistent.invalid/shk-does-not-exist:v999\n"
+      },
+      "setup_cmds": [
+        ["kubectl", "apply", "-f", "ok.yaml"],
+        ["kubectl", "rollout", "status", "deploy/web", "-n", "shk-corpus", "--timeout=60s"],
+        ["kubectl", "apply", "-f", "crash.yaml"],
+        ["sleep", "6"]
+      ],
+      "teardown_cmds": [
+        ["kubectl", "delete", "ns", "shk-corpus", "--ignore-not-found", "--wait=false"]
+      ],
+      "cases": [
+        {
+          "name": "kubectl get pods (with CrashLoop/ImagePull)",
+          "pass_cmd": ["kubectl", "get", "pods", "-n", "shk-corpus"],
+          "pass_keys": ["items"],
+          "fail_cmd": ["kubectl", "get", "pod", "nonexistent", "-n", "shk-corpus"],
+          "fail_keys": ["error"]
+        },
+        {
+          "name": "kubectl apply & rollout status",
+          "pass_cmd": ["kubectl", "apply", "-f", "ok.yaml"],
+          "fail_cmd": ["kubectl", "rollout", "status", "deploy/nonexistent", "-n", "shk-corpus"],
+          "fail_keys": ["error"]
+        }
+      ]
+    }
+  ]
+}

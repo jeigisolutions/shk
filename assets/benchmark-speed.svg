@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="446" viewBox="0 0 960 446" role="img" aria-label="Shrink Speed and Overhead Benchmarks">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A0F1E"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="accentTop2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="shkSpeed" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="rtkSpeed" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+  <rect x="0.5" y="0.5" width="959" height="445" rx="16" fill="url(#bg2)" stroke="#1E293B" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="959" height="4" rx="2" fill="url(#accentTop2)"/>
+  <text x="28" y="42" class="sans" fill="#F8FAFC" font-size="21" font-weight="700">Runtime Overhead: Comparable or Faster Wall Time</text>
+  <text x="28" y="65" class="sans" fill="#94A3B8" font-size="13">Warm-run wall time in milliseconds — shorter bar is faster (normalized per command, exact ms labeled)</text>
+  <rect x="28" y="82" width="12" height="12" rx="3" fill="url(#rtkSpeed)"/>
+  <text x="46" y="92" class="sans" fill="#A5B4FC" font-size="12" font-weight="500">RTK</text>
+  <rect x="96" y="82" width="12" height="12" rx="3" fill="url(#shkSpeed)"/>
+  <text x="114" y="92" class="sans" fill="#22D3EE" font-size="12" font-weight="600">Shrink (shk) — semantic extractor</text>
+  <line x1="24" y1="108" x2="936" y2="108" stroke="#1E293B" stroke-width="1"/>
+  <text x="28" y="144" class="sans" fill="#34D399" font-size="10.5" font-weight="700">RUST</text>
+  <text x="104" y="144" class="mono" fill="#F1F5F9" font-size="13" font-weight="600">cargo check</text>
+  <text x="28" y="162" class="sans" fill="#64748B" font-size="11.5">Multi-crate Rust (warm)</text>
+  <rect x="304" y="131" width="540.0" height="14" rx="3" fill="url(#rtkSpeed)"/>
+  <text x="852.0" y="142" class="mono" fill="#A5B4FC" font-size="11">732 ms</text>
+  <rect x="304" y="150" width="270.7" height="15" rx="3" fill="url(#shkSpeed)"/>
+  <text x="582.7" y="162" class="mono" fill="#22D3EE" font-size="11.5" font-weight="700">367 ms</text>
+  <rect x="18" y="178" width="924" height="52" rx="8" fill="#111C33" opacity="0.55"/>
+  <text x="28" y="200" class="sans" fill="#34D399" font-size="10.5" font-weight="700">XCODE</text>
+  <text x="104" y="200" class="mono" fill="#F1F5F9" font-size="13" font-weight="600">xcodebuild build</text>
+  <text x="28" y="218" class="sans" fill="#64748B" font-size="11.5">Failing Swift compile</text>
+  <rect x="304" y="187" width="540.0" height="14" rx="3" fill="url(#rtkSpeed)"/>
+  <text x="852.0" y="198" class="mono" fill="#A5B4FC" font-size="11">4,220 ms</text>
+  <rect x="304" y="206" width="320.9" height="15" rx="3" fill="url(#shkSpeed)"/>
+  <text x="632.9" y="218" class="mono" fill="#22D3EE" font-size="11.5" font-weight="700">2,508 ms</text>
+  <text x="28" y="256" class="sans" fill="#34D399" font-size="10.5" font-weight="700">GIT</text>
+  <text x="104" y="256" class="mono" fill="#F1F5F9" font-size="13" font-weight="600">git log -n 15</text>
+  <text x="28" y="274" class="sans" fill="#64748B" font-size="11.5">Columnar JSON vs. text</text>
+  <rect x="304" y="243" width="540.0" height="14" rx="3" fill="url(#rtkSpeed)"/>
+  <text x="852.0" y="254" class="mono" fill="#A5B4FC" font-size="11">13 ms</text>
+  <rect x="304" y="262" width="415.4" height="15" rx="3" fill="url(#shkSpeed)"/>
+  <text x="727.4" y="274" class="mono" fill="#22D3EE" font-size="11.5" font-weight="700">10 ms</text>
+  <rect x="18" y="290" width="924" height="52" rx="8" fill="#111C33" opacity="0.55"/>
+  <text x="28" y="312" class="sans" fill="#34D399" font-size="10.5" font-weight="700">PYTHON</text>
+  <text x="104" y="312" class="mono" fill="#F1F5F9" font-size="13" font-weight="600">uv run pytest</text>
+  <text x="28" y="330" class="sans" fill="#64748B" font-size="11.5">20 passing Python tests</text>
+  <rect x="304" y="299" width="540.0" height="14" rx="3" fill="url(#rtkSpeed)"/>
+  <text x="852.0" y="310" class="mono" fill="#A5B4FC" font-size="11">472 ms</text>
+  <rect x="304" y="318" width="491.9" height="15" rx="3" fill="url(#shkSpeed)"/>
+  <text x="803.9" y="330" class="mono" fill="#22D3EE" font-size="11.5" font-weight="700">430 ms</text>
+  <text x="28" y="368" class="sans" fill="#34D399" font-size="10.5" font-weight="700">RUST</text>
+  <text x="104" y="368" class="mono" fill="#F1F5F9" font-size="13" font-weight="600">cargo clippy</text>
+  <text x="28" y="386" class="sans" fill="#64748B" font-size="11.5">Multi-crate Rust (warm)</text>
+  <rect x="304" y="355" width="540.0" height="14" rx="3" fill="url(#rtkSpeed)"/>
+  <text x="852.0" y="366" class="mono" fill="#A5B4FC" font-size="11">467 ms</text>
+  <rect x="304" y="374" width="498.4" height="15" rx="3" fill="url(#shkSpeed)"/>
+  <text x="810.4" y="386" class="mono" fill="#22D3EE" font-size="11.5" font-weight="700">431 ms</text>
+  <text x="28" y="430" class="sans" fill="#64748B" font-size="11">Single Rust binary (~2 ms dispatch) • No background daemon • Direct structured parsers • Exact exit-code forwarding</text>
+</svg>

@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Shrink (shk) logo">
+  <defs>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A0F1E"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <radialGradient id="vortexGlow" cx="50%" cy="48%" r="46%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#06B6D4" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0B1020" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sqStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="couchShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#020617" flood-opacity="0.92"/>
+    </filter>
+    <!-- Imported couch.svg defs -->
+<linearGradient id="foot-shadow" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="262">
+      <stop stop-color="#777"/>
+      <stop offset=".46" stop-color="#999"/>
+      <stop offset=".68" stop-color="#ddd"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="roll-shade" gradientUnits="userSpaceOnUse" x1="115.2" y1="200.4" x2="120.5" y2="207.8">
+      <stop stop-color="#fff"/>
+      <stop offset=".43" stop-color="#f6f6f6"/>
+      <stop offset="1" stop-color="#bdbdbd"/>
+    </linearGradient>
+    <linearGradient id="end-shade" gradientUnits="userSpaceOnUse" x1="106" y1="202" x2="100" y2="217.5">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#d5d5d5"/>
+    </linearGradient>
+    <linearGradient id="contact-shadow" gradientUnits="userSpaceOnUse" x1="103" y1="216" x2="106" y2="222">
+      <stop stop-color="#696969"/>
+      <stop offset="1" stop-color="#ddd"/>
+    </linearGradient>
+    <path id="seat" d="M80.06 222.6 Q80.75 221.65 82.4 220.8 L116.5 202.3
+      Q122 200.6 135.7 201.25 C147.4 200.81 165.8 201.3 185.4 200.84
+      C204 200.38 221 201.02 240.6 201.01 C252.9 201 260.5 200.83 264.2 201.95
+      C268 203.05 283.5 213.78 289.05 218.95 C291.7 221.35 291.92 223.45 291.72 229.5
+      C291.65 235.36 290.62 238.68 287.22 239.16 C279.5 239.76 248.1 239.18 232.55 239.5
+      C204 239.86 191.5 239 174.7 239.59 C155.8 240.13 139.6 239.52 122 239.55
+      C107.1 239.56 93.88 239.47 85.2 239.02 Q82 238.95 81.33 235.1
+      C80.55 231.7 79.26 225 80.06 222.6Z"/>
+    <path id="roll-end" d="M104.1 193.82 C111.25 193.55 117.3 198.2 117.3 205.72
+      C117.3 213.7 112.9 219.24 105.28 219.24 C97.51 219.24 92.4 214.21 92.4 206.27
+      C92.4 199.08 96.85 194.04 104.1 193.82Z"/>
+    <clipPath id="end-clip"><use xlink:href="#roll-end"/></clipPath>
+    <clipPath id="seat-clip"><use xlink:href="#seat"/></clipPath>
+  </defs>
+
+  <!-- Rounded app-icon card -->
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="url(#cardBg)" stroke="#1E293B" stroke-width="2"/>
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="url(#vortexGlow)"/>
+
+  <!-- Subtle spiraling corner connectors -->
+  <g stroke="#22D3EE" stroke-width="1.1" stroke-opacity="0.20" fill="none">
+    <path d="M 68.0 58.0 L 87.6 70.4 L 106.3 82.0 L 123.9 92.9 L 140.3 103.1 L 155.6 112.7 L 169.6 121.7 L 182.3 130.3 L 193.8 138.2 L 203.8 145.6 L 212.7 153.1"/>
+    <path d="M 444.0 58.0 L 431.6 77.6 L 420.0 96.3 L 409.1 113.9 L 398.9 130.3 L 389.3 145.6 L 380.3 159.6 L 371.7 172.3 L 363.8 183.8 L 356.4 193.8 L 348.9 202.7"/>
+    <path d="M 444.0 434.0 L 424.4 421.6 L 405.7 410.0 L 388.1 399.1 L 371.7 388.9 L 356.4 379.3 L 342.4 370.3 L 329.7 361.7 L 318.2 353.8 L 308.2 346.4 L 299.3 338.9"/>
+    <path d="M 68.0 434.0 L 80.4 414.4 L 92.0 395.7 L 102.9 378.1 L 113.1 361.7 L 122.7 346.4 L 131.7 332.4 L 140.3 319.7 L 148.2 308.2 L 155.6 298.2 L 163.1 289.3"/>
+  </g>
+
+  <!-- 11 dense, crisp, gently twisting squares (exact v3) -->
+  <g fill="none" filter="url(#softGlow)">
+    <rect x="68.0" y="58.0" width="376.0" height="376.0" rx="2.5" transform="rotate(0.0 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="3.0" stroke-opacity="0.96"/>
+    <rect x="84.0" y="74.0" width="344.0" height="344.0" rx="2.5" transform="rotate(1.2 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="2.7" stroke-opacity="0.88"/>
+    <rect x="99.0" y="89.0" width="314.0" height="314.0" rx="2.5" transform="rotate(2.6 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="2.5" stroke-opacity="0.80"/>
+    <rect x="113.0" y="103.0" width="286.0" height="286.0" rx="2.5" transform="rotate(4.2 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="2.3" stroke-opacity="0.72"/>
+    <rect x="126.0" y="116.0" width="260.0" height="260.0" rx="2.5" transform="rotate(6.0 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="2.1" stroke-opacity="0.64"/>
+    <rect x="138.0" y="128.0" width="236.0" height="236.0" rx="2.5" transform="rotate(8.0 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="1.9" stroke-opacity="0.56"/>
+    <rect x="149.0" y="139.0" width="214.0" height="214.0" rx="1.5" transform="rotate(10.2 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="1.7" stroke-opacity="0.48"/>
+    <rect x="159.0" y="149.0" width="194.0" height="194.0" rx="1.5" transform="rotate(12.5 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="1.5" stroke-opacity="0.40"/>
+    <rect x="168.0" y="158.0" width="176.0" height="176.0" rx="1.5" transform="rotate(15.0 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="1.4" stroke-opacity="0.33"/>
+    <rect x="176.0" y="166.0" width="160.0" height="160.0" rx="1.5" transform="rotate(17.5 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="1.2" stroke-opacity="0.26"/>
+    <rect x="183.5" y="173.5" width="145.0" height="145.0" rx="1.5" transform="rotate(20.0 256.0 246.0)" stroke="url(#sqStroke)" stroke-width="1.1" stroke-opacity="0.20"/>
+  </g>
+
+  <!-- Exact couch.svg placed inside the corridor -->
+  <g filter="url(#couchShadow)">
+    <g transform="translate(44.76 40.34) scale(1.260)">
+<g fill="#fff" stroke="#080808" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <g id="legs">
+      <path id="far-left-leg" fill="#898989" d="M112.95 249.7 L109.62 262.53 Q109.15 264.04 111.29 264.36 Q113.03 264.63 113.8 262.66 L118.87 249.72Z"/>
+      <path id="far-right-leg" fill="#a2a2a2" d="M242.45 249.7 L246.82 263.18 Q247.47 265.01 250.64 264.19 Q251.93 263.85 251.38 262.04 L248.61 249.71Z"/>
+      <path d="M245.53 253.8l2.1-.08M246.64 257.17l1.78-.04M247.8 260.56l1.39-.15" fill="none" stroke="#646464" stroke-width=".92"/>
+      <path d="M246.91 258.48l1.89-.07M248.18 262.48l1.41-.03M111.31 262.18l2.37-7.53" fill="none" stroke="#c3c3c3" stroke-width=".83"/>
+      <g fill="url(#foot-shadow)">
+        <path id="left-leg" d="M96.54 249.39 C93.13 261.22 89.22 275.29 85.75 287.4 Q85.34 288.8 86.8 289.11 Q89.88 290.23 90.83 288.24 L105.58 249.48Z"/>
+        <path id="right-leg" d="M256.33 249.49 L270.07 287.43 Q270.57 289.93 272.52 289.48 L274.47 289.31 Q275.96 289.06 275.19 287.26 C271.82 274.53 268.61 261.76 265.79 249.49Z"/>
+      </g>
+      <path fill="none" stroke="#555" stroke-width=".67" opacity=".55" d="M97.27 253.8l4.64.14m-5.02 1.41 4.31.55m-3.35 1.01 2.53.73m-1.7 1.16 1.08.48M259.7 252.5l4.85.8m-3.74 1.48 4.56.83m-3.15.93 2.57.8"/>
+    </g>
+    <g id="frame">
+      <path fill="#dedede" stroke="none" d="M48 165.72 L55 163.81 85 228 81 238.8Z"/>
+      <path stroke-width="2.54" d="M44.51 172.4 C43.26 168.17 42.64 167.07 46.03 165.67 Q50.02 164 50.79 166.88
+        C58.33 185.5 70.7 216.29 79.25 237.62 Q80.28 239.8 83.3 239.8
+        L289.78 239.6 Q292.2 239.65 291.98 243.34 L291.91 247.59 Q291.99 249.74 289.2 249.7
+        C239 249.71 160.7 249.83 112.98 249.78 L75.69 249.74 Q72.38 249.84 71.58 247.6Z"/>
+      <path d="M73.75 248.12 80.38 241.01" fill="none" stroke="#646464" stroke-width="1.03"/>
+    </g>
+    <g id="seat-cushion">
+      <path d="M83 239.76H288" stroke-width="1.68"/>
+      <use xlink:href="#seat" stroke="none"/>
+      <g clip-path="url(#seat-clip)" stroke="none">
+        <path fill="url(#contact-shadow)" d="M79 222.4 L91 204 133.6 199 138.8 202.92 Q125 214 112.79 221.85 Q98.15 222.66 79 222.4Z"/>
+        <path fill="#d5d5d5" d="M109.51 219.83 134.39 201.26 140 201.96 135.46 206.18 116.9 219.34 109.7 222.21Z"/>
+        <g fill="none" stroke="#ababab" stroke-width=".63">
+          <path d="M114 217.74 136.6 202M113.6 219.62l24.99-16.94M118.24 218.71l19.67-13.17M124.52 216.14l10.79-7.48"/>
+          <path stroke-width=".8" d="M80 226.62l6.09-4.92m-5.68 7.98 9.91-7.74m-9.08 10.77 12.64-10.69m-12.31 13.42 15.92-13.33m-13.89 15.3 17.42-14.94m-13.89 14.19 17.11-14.33m-13.09 14.26 16.56-13.9m-11.54 13.54 17.7-12.78m-13.45 13.83 11.07-7.8m-6.46 7.57 7.06-4.63m-1.43 4.14 4.39-2.19m-.17 2.31 3.8-1.36"/>
+          <path stroke="#838383" stroke-width=".68" d="M82.8 236.25 Q93.38 235.28 104.7 236.06 C125.7 236.97 144.35 234.8 162.13 237.03 S207.75 235.93 225.8 236.15 S243.07 236.93 253.78 236.35 Q270.99 235.54 289.5 236.85"/>
+          <path stroke="#999" stroke-width=".66" d="M127.46 223.13 C146.53 225.28 162 225.59 183.83 224.22 Q202.1 223.17 216.4 221.74M229.15 220.98 C249.1 219.29 261.83 217.59 276.82 221.14M253.08 222.37 Q264.77 225.71 285.06 224.23 L289.42 220.8"/>
+          <path stroke="#bbb" stroke-width=".5" d="M84.1 221q12.83-1.28 20.66-.03M104.87 225q8.49 1.06 20.85-.21M195.68 237l30.31.84 27.01-.99M258.9 222.42l12.81 1.23"/>
+        </g>
+        <path fill="#363636" d="M80 221.15 C98 220.73 114 221.61 132.4 221.17 C170 220.55 190 220.57 205 220.39
+          C227 220.28 241.2 221.77 260 221.12 Q275.1 220.41 290.5 221.1 L290.5 222.01
+          C273.88 222.03 260 222.7 252 222.83 C238 222.44 223 222.1 208.7 222.25
+          C188.2 222.72 163.68 222.33 142.37 222.46 C121 222.97 98 222.86 80 222.62Z"/>
+      </g>
+      <use xlink:href="#seat" fill="none" stroke-width="2.31"/>
+    </g>
+    <g id="back-cushion">
+      <path stroke-width="2.3" d="M52.03 160.7 C51.23 156.61 53.59 155.84 57.65 153.77 L65.09 150.6
+        C67.69 149.41 83.64 148.12 92.5 147.53 C97.93 146.96 99.69 151.77 103.13 158.57
+        C107.48 168.29 111.74 177.71 114.88 186.61 L107.28 210.56 93.63 216.37
+        Q85.12 220.67 81.43 221.26 C78.07 221.96 76.31 219.4 74.82 215.94
+        C65.84 195.57 58.22 176.95 54.34 167.12 Q52.87 163.74 52.03 160.7Z"/>
+      <path fill="none" stroke="#959595" stroke-width=".76" d="M55.09 162.91 C61.18 176.41 71.19 203.48 79.43 217.65 Q80.02 220.02 82.06 219.5 L91.48 215.37M66.36 154.04 C68.63 164.12 83.83 198.96 90.11 215.94"/>
+      <path fill="none" stroke="#292929" stroke-width="1.44" d="M92.68 215.28 Q87.33 201.21 81.06 185.62 C73.52 165.6 70.46 160.81 67.27 153.69 Q66.69 152.65 68.69 152.42 L87.02 148.94"/>
+      <path d="M76.24 218.48 Q79.13 221.91 82.69 220.38 L92.83 216.27" stroke-width="1.13" fill="none"/>
+    </g>
+    <g id="bolster">
+      <path fill="url(#roll-shade)" stroke-width="2.22" d="M96.22 196.38 C100.83 191.96 117.08 184.39 124.29 181.54
+        C129.82 179.42 137.98 184.63 138.26 192.32 Q138.68 198.96 133.13 202.69
+        C125.31 208.4 117.52 214.43 111.59 218.10 Q106.13 221.1 100.15 218.03
+        C92.79 215.65 89.63 202.77 96.22 196.38Z"/>
+      <path fill="none" stroke="#b1b1b1" stroke-width=".67" d="M117.8 205.41 134.87 192.93m-18.1 15.58 19.33-14.08m-20.63 17.63 20.12-15.31"/>
+      <path d="M110.02 218.72 Q110.98 218.45 111.59 218.10 C117.52 214.43 125.31 208.4 133.13 202.69" fill="none" stroke-width="2.53"/>
+      <use xlink:href="#roll-end" fill="url(#end-shade)" stroke="none"/>
+      <g clip-path="url(#end-clip)" fill="none" stroke="#939393" stroke-width=".8">
+        <path d="M93.47 204.88 Q95.51 200.31 99.03 197.41M93.29 207.12l7.19-9.17M93.43 210.24q3.82-6.64 9.19-11.49M94.41 212.35l9.98-12.48M95.43 214.21q5.52-7.41 10.96-13.31M97.57 215.45l9.69-12.21M99.31 217.12l8.85-11.74M101.24 218.2l8.45-10.14M103.19 219.35l8.01-9.26M105.76 219.13l7.17-8.85M108.71 218.98l5.29-7.26"/>
+      </g>
+      <use xlink:href="#roll-end" fill="none" stroke-width="1.76"/>
+    </g>
+  </g>
+    </g>
+  </g>
+</svg>

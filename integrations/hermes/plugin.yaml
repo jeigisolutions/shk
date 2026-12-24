@@ -1,0 +1,6 @@
+name: shk
+version: "0.1.0"
+description: "Shrink (shk) semantic CLI output extractor for terminal tool calls."
+author: "Julien Grimal"
+provides_hooks:
+  - pre_tool_call
