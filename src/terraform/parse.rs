@@ -4,10 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::schema::{CheckReport, Diagnostic, Status, WarningGroup};
-use crate::util::{
-    MAX_MSG_CHARS, build_check_report, fallback_error_msg, group_warnings, relativize,
-    truncate_chars,
-};
+use crate::util::{build_check_report, fallback_error_msg, group_warnings, relativize};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TerraformTotals {
@@ -112,10 +109,10 @@ fn push_tf_diag(
     let (code, msg) = if !detail.is_empty() {
         (
             (!summary.is_empty()).then(|| summary.to_string()),
-            truncate_chars(detail, MAX_MSG_CHARS),
+            detail.to_string(),
         )
     } else {
-        (None, truncate_chars(summary, MAX_MSG_CHARS))
+        (None, summary.to_string())
     };
 
     let file = d
@@ -499,5 +496,37 @@ mod tests {
         assert_eq!(r.status, Status::Fail);
         assert_eq!(r.errors.len(), 1);
         assert!(r.errors[0].msg.contains("Backend initialization required"));
+    }
+
+    #[test]
+    fn keeps_long_diagnostics_and_every_warning_group_and_location() {
+        let detail = "é".repeat(2048);
+        let mut diagnostics = vec![serde_json::json!({
+            "severity": "error", "summary": "Invalid expression", "detail": detail
+        })];
+        for group in 1..=21 {
+            for line in [1, 2, 3, 4, 4] {
+                diagnostics.push(serde_json::json!({
+                    "severity": "warning",
+                    "summary": format!("Deprecated setting {group}"),
+                    "detail": format!("Replace setting {group}"),
+                    "range": {"filename": "main.tf", "start": {"line": line, "column": 1}}
+                }));
+            }
+        }
+        let raw = serde_json::json!({
+            "format_version": "1.0", "valid": false, "error_count": 1, "warning_count": 105,
+            "diagnostics": diagnostics
+        });
+        let result = parse_validate_json(&raw.to_string(), "", 1, 0.1, None);
+        assert!(result.errors[0].msg.contains(&detail));
+        assert_eq!(result.warnings.len(), 21);
+        for warning in result.warnings {
+            assert_eq!(warning.count, 5);
+            assert_eq!(
+                warning.locations,
+                ["main.tf:1", "main.tf:2", "main.tf:3", "main.tf:4"]
+            );
+        }
     }
 }

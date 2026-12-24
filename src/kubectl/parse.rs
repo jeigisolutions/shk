@@ -2,7 +2,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::schema::Status;
-use crate::util::{MAX_VAL_CHARS, fallback_error_msg, truncate_chars};
+use crate::util::fallback_error_msg;
 
 fn is_zero<T: Default + PartialEq>(n: &T) -> bool {
     *n == T::default()
@@ -149,7 +149,7 @@ fn parse_pod(obj: &Value) -> KubectlItem {
             {
                 reason = Some(r.to_string());
                 if let Some(m) = str_field(waiting, "message") {
-                    detail = Some(truncate_chars(m, MAX_VAL_CHARS));
+                    detail = Some(m.to_string());
                 }
             } else if let Some(term) = cs.get("state").and_then(|s| s.get("terminated")) {
                 let exit = term.get("exitCode").and_then(Value::as_i64).unwrap_or(0);
@@ -159,7 +159,7 @@ fn parse_pod(obj: &Value) -> KubectlItem {
                         .map(str::to_string)
                         .or_else(|| Some(format!("ExitCode:{exit}")));
                     if let Some(m) = str_field(term, "message") {
-                        detail = Some(truncate_chars(m, MAX_VAL_CHARS));
+                        detail = Some(m.to_string());
                     }
                 }
             } else if cs.get("ready").and_then(Value::as_bool) != Some(true)
@@ -177,14 +177,14 @@ fn parse_pod(obj: &Value) -> KubectlItem {
         if let Some(r) = str_field(status, "reason") {
             reason = Some(r.to_string());
             if let Some(m) = str_field(status, "message") {
-                detail = Some(truncate_chars(m, MAX_VAL_CHARS));
+                detail = Some(m.to_string());
             }
         } else if let Some(cond) = find_condition(status, "PodScheduled")
             && str_field(cond, "status") == Some("False")
         {
             reason = str_field(cond, "reason").map(str::to_string);
             if let Some(m) = str_field(cond, "message") {
-                detail = Some(truncate_chars(m, MAX_VAL_CHARS));
+                detail = Some(m.to_string());
             }
         }
     }
@@ -222,7 +222,7 @@ fn parse_workload(obj: &Value) -> KubectlItem {
             if unhealthy {
                 item.reason = str_field(cond, "reason").map(str::to_string);
                 if let Some(m) = str_field(cond, "message") {
-                    item.detail = Some(truncate_chars(m, MAX_VAL_CHARS));
+                    item.detail = Some(m.to_string());
                 }
                 break;
             }
@@ -348,7 +348,7 @@ fn parse_event(obj: &Value) -> KubectlItem {
         } else {
             msg.to_string()
         };
-        item.detail = Some(truncate_chars(&formatted, MAX_VAL_CHARS));
+        item.detail = Some(formatted);
     }
     item
 }

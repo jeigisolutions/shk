@@ -4,8 +4,7 @@ use serde::Serialize;
 
 use crate::schema::Status;
 use crate::util::{
-    MAX_MSG_CHARS, emit_json, fallback_error_msg, has_help_flag, insert_flags_at,
-    spawn_or_emit_fail, truncate_chars,
+    emit_json, fallback_error_msg, has_help_flag, insert_flags_at, spawn_or_emit_fail,
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -94,11 +93,11 @@ pub fn parse_buildkit_plain(
     duration_s: f64,
 ) -> DockerBuildReport {
     let mut step_headers: HashMap<u32, String> = HashMap::new();
-    let mut step_logs: HashMap<u32, Vec<String>> = HashMap::new();
+    let mut step_logs: HashMap<u32, Vec<&str>> = HashMap::new();
     let mut cached_steps = 0usize;
     let mut image: Option<String> = None;
     let mut failed_id: Option<u32> = None;
-    let mut error_headline: Option<String> = None;
+    let mut error_headline = None;
 
     for raw in stderr.lines().chain(stdout.lines()) {
         let line = raw.trim();
@@ -110,7 +109,7 @@ pub fn parse_buildkit_plain(
         if let Some(pos) = line.find("writing image sha256:") {
             let after = &line[pos + "writing image ".len()..];
             if let Some(sha) = after.split_whitespace().next() {
-                image = Some(sha.chars().take(19).collect());
+                image = Some(sha.to_string());
             }
         } else if let Some(sha) = line.strip_prefix("Successfully built ") {
             image = Some(sha.trim().to_string());
@@ -127,7 +126,7 @@ pub fn parse_buildkit_plain(
             }
             if let Some(err_msg) = rest.strip_prefix("ERROR: ") {
                 failed_id = Some(id);
-                error_headline = Some(err_msg.trim().to_string());
+                error_headline = Some(err_msg.trim());
                 continue;
             }
             // Step header: `#5 [2/8] RUN apt-get update`
@@ -138,7 +137,7 @@ pub fn parse_buildkit_plain(
             // Step log line: `#5 1.234 E: Unable to locate package foo`
             let log_text = strip_buildkit_timestamp(rest);
             if !log_text.is_empty() {
-                step_logs.entry(id).or_default().push(log_text.to_string());
+                step_logs.entry(id).or_default().push(log_text);
             }
         }
     }
@@ -152,19 +151,10 @@ pub fn parse_buildkit_plain(
     let failed_step = failed_id.and_then(|id| step_headers.get(&id).cloned());
 
     let error = if status == Status::Fail {
-        let mut parts = Vec::new();
-        if let Some(id) = failed_id
-            && let Some(logs) = step_logs.get(&id)
-        {
-            for l in logs.iter().rev().take(3).rev() {
-                parts.push(l.as_str());
-            }
-        }
-        if let Some(ref head) = error_headline
-            && parts.is_empty()
-        {
-            parts.push(head.as_str());
-        }
+        let mut parts = failed_id
+            .and_then(|id| step_logs.remove(&id))
+            .unwrap_or_default();
+        parts.extend(error_headline);
         if parts.is_empty() {
             Some(fallback_error_msg(
                 stderr,
@@ -172,7 +162,7 @@ pub fn parse_buildkit_plain(
                 format!("docker build exited with code {exit_code}"),
             ))
         } else {
-            Some(truncate_chars(&parts.join(" | "), MAX_MSG_CHARS))
+            Some(parts.join("\n"))
         }
     } else {
         None
@@ -237,14 +227,17 @@ mod tests {
 #6 0.421 Collecting requests
 #6 DONE 2.1s
 #7 exporting to image
-#7 writing image sha256:abcdef1234567890abcdef done
+#7 writing image sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef done
 #7 DONE 0.3s
 ";
         let r = parse_buildkit_plain("", stderr, 0, 2.5);
         assert_eq!(r.status, Status::Pass);
         assert_eq!(r.totals.steps, 3);
         assert_eq!(r.totals.cached, 1);
-        assert_eq!(r.image.as_deref(), Some("sha256:abcdef123456"));
+        assert_eq!(
+            r.image.as_deref(),
+            Some("sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+        );
         assert!(r.error.is_none());
     }
 
@@ -254,6 +247,9 @@ mod tests {
 #4 [1/3] FROM docker.io/library/python:3.12-slim
 #4 CACHED
 #5 [2/3] RUN pip install nonexistent-pkg-xyz
+#5 0.101 Collecting dependencies
+#5 0.301 Checking package index
+#5 0.401 Retrying connection
 #5 1.102 ERROR: Could not find a version that satisfies the requirement nonexistent-pkg-xyz
 #5 1.103 ERROR: No matching distribution found for nonexistent-pkg-xyz
 #5 ERROR: process \"/bin/sh -c pip install nonexistent-pkg-xyz\" did not complete successfully: exit code: 1
@@ -264,11 +260,16 @@ mod tests {
             r.failed_step.as_deref(),
             Some("[2/3] RUN pip install nonexistent-pkg-xyz")
         );
-        assert!(
-            r.error
-                .as_deref()
-                .unwrap()
-                .contains("No matching distribution found")
-        );
+        let error = r.error.as_deref().unwrap();
+        for detail in [
+            "Collecting dependencies",
+            "Checking package index",
+            "Retrying connection",
+            "Could not find a version",
+            "No matching distribution found",
+            "did not complete successfully: exit code: 1",
+        ] {
+            assert!(error.contains(detail), "missing {detail} in {error}");
+        }
     }
 }

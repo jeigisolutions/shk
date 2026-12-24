@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::schema::TestFailure;
-use crate::util::{MAX_MSG_CHARS, MAX_VAL_CHARS, truncate_chars};
+use crate::util::fallback_error_msg;
 
 #[derive(Debug, Default)]
 pub struct PytestSummary {
@@ -9,6 +9,8 @@ pub struct PytestSummary {
     pub failed: usize,
     pub errors: usize,
     pub skipped: usize,
+    pub xfailed: usize,
+    pub xpassed: usize,
     pub warnings: usize,
     pub duration_s: Option<f64>,
     pub failures: Vec<TestFailure>,
@@ -128,34 +130,33 @@ pub fn parse_pytest_output(stdout: &str, stderr: &str) -> PytestSummary {
                 assertion: None,
                 actual: None,
                 expected: None,
-                message: msg.map(|m| truncate_chars(&m, MAX_MSG_CHARS)),
+                message: msg,
                 output: None,
             });
         }
     }
 
     // 4. Fallback for early errors in stderr (e.g. invalid flag, missing module)
-    if summary.failures.is_empty() && summary.errors == 0 && summary.failed == 0 {
-        let err_lines: Vec<&str> = stderr
+    if summary.failures.is_empty()
+        && summary.errors == 0
+        && summary.failed == 0
+        && stderr
             .lines()
             .chain(stdout.lines())
             .map(str::trim)
-            .filter(|l| l.starts_with("ERROR:") || l.starts_with("pytest: error:"))
-            .take(3)
-            .collect();
-        if !err_lines.is_empty() {
-            summary.errors = 1;
-            summary.failures.push(TestFailure {
-                test: "pytest".to_string(),
-                file: None,
-                line: None,
-                assertion: None,
-                actual: None,
-                expected: None,
-                message: Some(truncate_chars(&err_lines.join(" | "), MAX_MSG_CHARS)),
-                output: None,
-            });
-        }
+            .any(|l| l.starts_with("ERROR:") || l.starts_with("pytest: error:"))
+    {
+        summary.errors = 1;
+        summary.failures.push(TestFailure {
+            test: "pytest".to_string(),
+            file: None,
+            line: None,
+            assertion: None,
+            actual: None,
+            expected: None,
+            message: Some(fallback_error_msg(stderr, stdout, String::new())),
+            output: None,
+        });
     }
 
     summary
@@ -190,76 +191,54 @@ fn resolve_nodeid(header: &str, map: &HashMap<String, String>) -> String {
 fn parse_failure_block(nodeid: &str, block: &[&str]) -> TestFailure {
     let mut file = None;
     let mut line_num = None;
-    let mut assertion = None;
-    let mut e_lines: Vec<&str> = Vec::new();
-    let mut last_was_frame = false;
+    let mut source = Vec::new();
+    let mut e_lines = Vec::new();
+    let mut in_source = false;
 
     for &raw in block {
-        let trimmed = raw.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-
-        // `--tb=short` frame line: `test_x.py:2: in test_b`
-        if let Some((f, l)) = parse_tb_short_frame(trimmed) {
+        if let Some(e_text) = raw.strip_prefix("E   ") {
+            in_source = false;
+            e_lines.push(e_text.strip_prefix(' ').unwrap_or(e_text));
+        } else if raw == "E" {
+            in_source = false;
+            e_lines.push("");
+        } else if let Some((f, l)) = parse_tb_short_frame(raw.trim()) {
             file = Some(f);
             line_num = Some(l);
-            last_was_frame = true;
-            continue;
-        }
-
-        if let Some(e_text) = raw.strip_prefix("E   ") {
-            last_was_frame = false;
-            e_lines.push(e_text.trim());
-            continue;
-        }
-
-        if last_was_frame && raw.starts_with("    ") {
-            assertion = Some(trimmed.to_string());
-            last_was_frame = false;
-        }
-    }
-
-    let mut actual = None;
-    let mut expected = None;
-    let mut message = None;
-
-    if let Some(&first_e) = e_lines.first() {
-        // Try extracting `actual == expected` from `AssertionError: assert X == Y` or `assert X == Y`
-        let expr = first_e.strip_prefix("AssertionError: ").unwrap_or(first_e);
-        if let Some(assert_body) = expr.strip_prefix("assert ") {
-            if let Some((lhs, rhs)) = split_equality(assert_body) {
-                actual = Some(truncate_chars(lhs, MAX_VAL_CHARS));
-                expected = Some(truncate_chars(rhs, MAX_VAL_CHARS));
-            } else if assertion.is_none() {
-                assertion = Some(truncate_chars(expr, MAX_MSG_CHARS));
-            } else {
-                message = Some(truncate_chars(first_e, MAX_MSG_CHARS));
-            }
+            source.clear();
+            in_source = true;
+        } else if let Some(expr) = raw.strip_prefix(">   ") {
+            source.clear();
+            source.push(expr);
+            in_source = true;
+        } else if in_source && let Some(expr) = raw.strip_prefix("    ") {
+            source.push(expr);
         } else {
-            // Non-assertion exception: e.g. `KeyError: 'missing'`, `ZeroDivisionError: ...`
-            message = Some(truncate_chars(first_e, MAX_MSG_CHARS));
+            in_source = false;
         }
     }
 
-    // If we didn't get `assertion` from the frame line, check if first_e had `assert ...`
-    if assertion.is_none()
-        && let Some(&first_e) = e_lines.first()
-    {
-        let expr = first_e.strip_prefix("AssertionError: ").unwrap_or(first_e);
-        if expr.starts_with("assert ") {
-            assertion = Some(truncate_chars(expr, MAX_MSG_CHARS));
-        }
-    }
+    // Pytest reports expressions, not actual/expected roles. Preserve the
+    // rendered values and comparison details independently of the source.
+    let assertion = if source.is_empty() {
+        e_lines
+            .iter()
+            .map(|s| s.trim())
+            .map(|s| s.strip_prefix("AssertionError: ").unwrap_or(s))
+            .find(|s| s.starts_with("assert "))
+            .map(str::to_string)
+    } else {
+        Some(source.join("\n").trim().to_string())
+    };
 
     TestFailure {
         test: nodeid.to_string(),
         file,
         line: line_num,
-        assertion: assertion.map(|s| truncate_chars(&s, MAX_MSG_CHARS)),
-        actual,
-        expected,
-        message,
+        assertion,
+        actual: None,
+        expected: None,
+        message: (!e_lines.is_empty()).then(|| e_lines.join("\n")),
         output: None,
     }
 }
@@ -273,20 +252,6 @@ fn parse_tb_short_frame(trimmed: &str) -> Option<(String, u32)> {
         return None;
     }
     Some((file.to_string(), line_num))
-}
-
-/// Splits `X == Y` or `X != Y` at the top-level comparison operator.
-fn split_equality(s: &str) -> Option<(&str, &str)> {
-    for op in [" == ", " != "] {
-        if let Some((lhs, rhs)) = s.split_once(op) {
-            let l = lhs.trim();
-            let r = rhs.trim();
-            if !l.is_empty() && !r.is_empty() {
-                return Some((l, r));
-            }
-        }
-    }
-    None
 }
 
 fn parse_final_counts(line: &str, summary: &mut PytestSummary) {
@@ -309,6 +274,8 @@ fn parse_final_counts(line: &str, summary: &mut PytestSummary) {
             "failed" => summary.failed = n,
             "error" | "errors" => summary.errors = n,
             "skipped" => summary.skipped = n,
+            "xfailed" => summary.xfailed = n,
+            "xpassed" => summary.xpassed = n,
             "warning" | "warnings" => summary.warnings = n,
             _ => {}
         }
@@ -330,7 +297,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_failing_assertion_with_actual_and_expected() {
+    fn retains_rendered_pytest_comparison_without_guessing_operand_roles() {
         let out = "\
 =================================== FAILURES ===================================
 ____________________________________ test_b ____________________________________
@@ -356,8 +323,68 @@ FAILED test_x.py::test_b - AssertionError: assert 'List emptied' == 'DUXList emp
             f.assertion.as_deref(),
             Some("assert \"List emptied\" == \"DUXList emptied\"")
         );
-        assert_eq!(f.actual.as_deref(), Some("'List emptied'"));
-        assert_eq!(f.expected.as_deref(), Some("'DUXList emptied'"));
+        let message = f.message.as_deref().unwrap();
+        assert!(message.contains("assert 'List emptied' == 'DUXList emptied'"));
+        assert!(f.actual.is_none() && f.expected.is_none());
+    }
+
+    #[test]
+    fn preserves_expected_on_left_and_operators_inside_quoted_values() {
+        let value = "界".repeat(2048);
+        for (source, rendered) in [
+            (
+                "assert expected == response.text".to_owned(),
+                "assert 'left' == 'right'".to_owned(),
+            ),
+            (
+                format!("assert '{value} == b' == text"),
+                format!("assert '{value} == b' == 'end != c'"),
+            ),
+            (
+                "assert name != 'x != y'".to_owned(),
+                "assert 'x != y' != 'x != y'".to_owned(),
+            ),
+        ] {
+            let out = format!(
+                "\
+=================================== FAILURES ===================================
+___________________________________ test_body __________________________________
+test_http.py:3: in test_body
+    {source}
+E   {rendered}
+=========================== short test summary info ============================
+FAILED test_http.py::test_body - AssertionError
+============================== 1 failed in 0.02s ===============================
+"
+            );
+            let summary = parse_pytest_output(&out, "");
+            let failure = &summary.failures[0];
+            assert_eq!(failure.assertion.as_deref(), Some(source.as_str()));
+            assert!(failure.message.as_deref().unwrap().contains(&rendered));
+            assert!(failure.actual.is_none() && failure.expected.is_none());
+        }
+    }
+
+    #[test]
+    fn preserves_exception_details_beyond_the_short_summary() {
+        let detail = "é界".repeat(1024);
+        let out = format!(
+            "\
+=================================== FAILURES ===================================
+___________________________________ test_load __________________________________
+test_data.py:9: in test_load
+    load()
+E   ValueError: {detail}
+E   invalid final record
+=========================== short test summary info ============================
+FAILED test_data.py::test_load - ValueError: ...
+============================== 1 failed in 0.02s ===============================
+"
+        );
+        let summary = parse_pytest_output(&out, "");
+        let message = summary.failures[0].message.as_deref().unwrap();
+        assert!(message.contains(&detail));
+        assert!(message.contains("invalid final record"));
     }
 
     #[test]

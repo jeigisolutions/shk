@@ -4,9 +4,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::schema::{Status, TestFailure, TestReport, TestTotals};
-use crate::util::{
-    MAX_CAPTURE_BYTES, MAX_MSG_CHARS, MAX_VAL_CHARS, fallback_error_msg, relativize, truncate_chars,
-};
+use crate::util::{MAX_CAPTURE_BYTES, fallback_error_msg, relativize};
 
 /// Shared Jest / Vitest JSON report format (`vitest run --reporter=json` & `jest --json`).
 #[derive(Deserialize)]
@@ -96,7 +94,7 @@ pub fn parse_jest_vitest_json(
                 };
                 let raw_msg = a.failure_messages.join("\n");
                 let clean = strip_ansi(&raw_msg);
-                let (message, expected, actual, stack_line) = extract_failure_details(&clean);
+                let (expected, actual, stack_line) = extract_failure_details(&clean);
                 let line = a.location.and_then(|l| l.line).or(stack_line);
 
                 failures.push(TestFailure {
@@ -104,9 +102,9 @@ pub fn parse_jest_vitest_json(
                     file: file.clone(),
                     line,
                     assertion: None,
-                    actual: actual.map(|s| truncate_chars(&s, MAX_VAL_CHARS)),
-                    expected: expected.map(|s| truncate_chars(&s, MAX_VAL_CHARS)),
-                    message: message.map(|s| truncate_chars(&s, MAX_MSG_CHARS)),
+                    actual,
+                    expected,
+                    message: (!clean.trim().is_empty()).then_some(clean),
                     output: None,
                 });
             }
@@ -118,12 +116,6 @@ pub fn parse_jest_vitest_json(
             {
                 suite_errors += 1;
                 let clean = strip_ansi(&suite.message);
-                let first_lines: Vec<&str> = clean
-                    .lines()
-                    .map(str::trim)
-                    .filter(|l| !l.is_empty())
-                    .take(3)
-                    .collect();
                 failures.push(TestFailure {
                     test: file.clone().unwrap_or_else(|| "suite".to_string()),
                     file,
@@ -131,7 +123,7 @@ pub fn parse_jest_vitest_json(
                     assertion: None,
                     actual: None,
                     expected: None,
-                    message: Some(truncate_chars(&first_lines.join(" | "), MAX_MSG_CHARS)),
+                    message: Some(clean),
                     output: None,
                 });
             }
@@ -151,10 +143,9 @@ pub fn parse_jest_vitest_json(
                 tests: parsed.num_total_tests,
                 failed,
                 errors: suite_errors,
-                ignored: 0,
                 skipped,
-                warnings: 0,
                 duration_s,
+                ..TestTotals::default()
             },
             failures,
         };
@@ -164,13 +155,8 @@ pub fn parse_jest_vitest_json(
         return TestReport {
             status: Status::Pass,
             totals: TestTotals {
-                tests: 0,
-                failed: 0,
-                errors: 0,
-                ignored: 0,
-                skipped: 0,
-                warnings: 0,
                 duration_s,
+                ..TestTotals::default()
             },
             failures: Vec::new(),
         };
@@ -183,13 +169,9 @@ pub fn parse_jest_vitest_json(
     TestReport {
         status: Status::Fail,
         totals: TestTotals {
-            tests: 0,
-            failed: 0,
             errors: 1,
-            ignored: 0,
-            skipped: 0,
-            warnings: 0,
             duration_s,
+            ..TestTotals::default()
         },
         failures: vec![TestFailure {
             test: "test-runner".to_string(),
@@ -232,10 +214,7 @@ fn extract_json_object(s: &str) -> Option<&str> {
     }
 }
 
-fn extract_failure_details(
-    clean: &str,
-) -> (Option<String>, Option<String>, Option<String>, Option<u32>) {
-    let mut message = None;
+fn extract_failure_details(clean: &str) -> (Option<String>, Option<String>, Option<u32>) {
     let mut expected = None;
     let mut actual = None;
     let mut stack_line = None;
@@ -244,9 +223,6 @@ fn extract_failure_details(
         let t = raw.trim();
         if t.is_empty() {
             continue;
-        }
-        if message.is_none() && !t.starts_with("at ") {
-            message = Some(t.to_string());
         }
         if expected.is_none()
             && let Some(val) = t.strip_prefix("Expected:")
@@ -271,7 +247,7 @@ fn extract_failure_details(
         }
     }
 
-    (message, expected, actual, stack_line)
+    (expected, actual, stack_line)
 }
 
 fn parse_stack_line(line: &str) -> Option<u32> {
@@ -352,5 +328,31 @@ mod tests {
     #[test]
     fn bounded_file_reader_rejects_non_regular_files() {
         assert!(read_regular_file_bounded(Path::new("/dev/zero"), 1024).is_none());
+    }
+
+    #[test]
+    fn preserves_multiline_suite_and_assertion_messages() {
+        let detail = "漢".repeat(2048);
+        let assertion = format!("AssertionError: mismatch\n{detail}\nfinal assertion detail");
+        let suite = "Failed to load suite\n    unresolved entry point";
+        let raw = serde_json::json!({
+            "numTotalTests": 1,
+            "numFailedTests": 1,
+            "testResults": [
+                {"name": "a.test.ts", "status": "failed", "assertionResults": [
+                    {"fullName": "matches", "status": "failed", "failureMessages": [assertion]}
+                ]},
+                {"name": "b.test.ts", "status": "failed", "assertionResults": [], "message": suite}
+            ]
+        });
+        let result = parse_jest_vitest_json(&raw.to_string(), "", 1, 0.1, None, None);
+        for expected in [assertion.as_str(), suite] {
+            assert!(
+                result
+                    .failures
+                    .iter()
+                    .any(|f| f.message.as_deref() == Some(expected))
+            );
+        }
     }
 }

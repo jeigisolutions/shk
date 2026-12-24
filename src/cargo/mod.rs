@@ -175,8 +175,8 @@ pub fn run_cargo(
                         warnings: compiler.warnings.len(),
                         duration_s,
                     },
+                    warnings: compiler.grouped_warnings(),
                     errors: compiler.errors,
-                    warnings: Vec::new(),
                 };
                 println!("{}", to_json(&report, pretty));
                 return exit_code;
@@ -203,7 +203,7 @@ pub fn run_cargo(
                         help: None,
                         suggestion: None,
                     }],
-                    warnings: Vec::new(),
+                    warnings: compiler.grouped_warnings(),
                 };
                 println!("{}", to_json(&report, pretty));
                 return exit_code;
@@ -221,11 +221,10 @@ pub fn run_cargo(
                 totals: TestTotals {
                     tests: total_tests,
                     failed: test_summary.failed,
-                    errors: 0,
                     ignored: test_summary.ignored,
-                    skipped: 0,
                     warnings: compiler.warnings.len(),
                     duration_s,
+                    ..TestTotals::default()
                 },
                 failures: test_summary.failures,
             };

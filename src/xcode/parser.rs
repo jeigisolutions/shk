@@ -4,9 +4,7 @@ use std::path::Path;
 use crate::schema::{
     CheckReport, CheckTotals, Diagnostic, Status, TestFailure, TestReport, TestTotals,
 };
-use crate::util::{
-    MAX_MSG_CHARS, MAX_VAL_CHARS, fallback_error_msg, group_warnings, relativize, truncate_chars,
-};
+use crate::util::{fallback_error_msg, group_warnings, relativize};
 
 pub fn parse_xcode_build(
     stdout: &str,
@@ -55,7 +53,7 @@ pub fn parse_xcode_build(
                 code: None,
                 file: None,
                 line: None,
-                msg: truncate_chars(msg.trim(), MAX_MSG_CHARS),
+                msg: msg.trim().to_string(),
                 label: None,
                 help: None,
                 suggestion: None,
@@ -68,21 +66,21 @@ pub fn parse_xcode_build(
         }
 
         if trimmed.starts_with("Undefined symbols for architecture ") {
-            let mut detail = vec![trimmed.to_string()];
+            let mut detail = vec![trimmed];
             let mut j = i + 1;
-            while j < all_lines.len() && detail.len() < 4 {
+            while j < all_lines.len() {
                 let next = all_lines[j].trim();
                 if next.is_empty() || next.starts_with("ld:") {
                     break;
                 }
-                detail.push(next.to_string());
+                detail.push(all_lines[j]);
                 j += 1;
             }
             let diag = Diagnostic {
                 code: Some("ld".to_string()),
                 file: None,
                 line: None,
-                msg: truncate_chars(&detail.join(" | "), MAX_MSG_CHARS),
+                msg: detail.join("\n"),
                 label: None,
                 help: None,
                 suggestion: None,
@@ -101,7 +99,7 @@ pub fn parse_xcode_build(
                 code: Some("ld".to_string()),
                 file: None,
                 line: None,
-                msg: truncate_chars(ld_msg.trim(), MAX_MSG_CHARS),
+                msg: ld_msg.trim().to_string(),
                 label: None,
                 help: None,
                 suggestion: None,
@@ -252,11 +250,8 @@ pub fn parse_xcode_test(
         totals: TestTotals {
             tests: total_tests,
             failed: failed.max(failures.len()),
-            errors: 0,
-            ignored: 0,
-            skipped: 0,
-            warnings: 0,
             duration_s,
+            ..TestTotals::default()
         },
         failures,
     })
@@ -304,7 +299,7 @@ fn parse_clang_swift_diag(line: &str, cwd: Option<&Path>) -> Option<(bool, Diagn
             code,
             file: Some(relativize(file_raw, cwd)),
             line: Some(line_num),
-            msg: truncate_chars(msg_clean, MAX_MSG_CHARS),
+            msg: msg_clean.to_string(),
             label: None,
             help: None,
             suggestion: None,
@@ -342,14 +337,18 @@ fn parse_xctest_error_line(line: &str, cwd: Option<&Path>) -> Option<TestFailure
     if let Some(eq_body) = msg_part.strip_prefix("XCTAssertEqual failed: ")
         && let Some((lhs, rhs)) = eq_body.split_once(" is not equal to ")
     {
-        actual = Some(truncate_chars(
-            lhs.trim().trim_start_matches('(').trim_end_matches(')'),
-            MAX_VAL_CHARS,
-        ));
-        expected = Some(truncate_chars(
-            rhs.trim().trim_start_matches('(').trim_end_matches(')'),
-            MAX_VAL_CHARS,
-        ));
+        actual = Some(
+            lhs.trim()
+                .trim_start_matches('(')
+                .trim_end_matches(')')
+                .to_string(),
+        );
+        expected = Some(
+            rhs.trim()
+                .trim_start_matches('(')
+                .trim_end_matches(')')
+                .to_string(),
+        );
     }
 
     Some(TestFailure {
@@ -359,7 +358,7 @@ fn parse_xctest_error_line(line: &str, cwd: Option<&Path>) -> Option<TestFailure
         assertion: None,
         actual,
         expected,
-        message: Some(truncate_chars(msg_part.trim(), MAX_MSG_CHARS)),
+        message: Some(msg_part.trim().to_string()),
         output: None,
     })
 }
@@ -418,5 +417,33 @@ Test Case '-[MyTests testFail]' failed (0.002 seconds).
             r.failures[0].expected.as_deref(),
             Some("\"DUXList emptied\"")
         );
+    }
+
+    #[test]
+    fn keeps_every_undefined_symbol_from_the_linker() {
+        let out = r#"Undefined symbols for architecture arm64:
+  "_open_session", referenced from:
+  "_send_request", referenced from:
+  "_read_reply", referenced from:
+  "_check_result", referenced from:
+  "_save_result", referenced from:
+  "_close_session", referenced from:
+ld: symbol(s) not found for architecture arm64
+** BUILD FAILED **
+"#;
+        let result = parse_xcode_build(out, "", 65, 1.5, None);
+        for symbol in [
+            "_open_session",
+            "_send_request",
+            "_read_reply",
+            "_check_result",
+            "_save_result",
+            "_close_session",
+        ] {
+            assert!(
+                result.errors.iter().any(|error| error.msg.contains(symbol)),
+                "missing {symbol}"
+            );
+        }
     }
 }

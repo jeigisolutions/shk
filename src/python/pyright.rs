@@ -52,13 +52,7 @@ pub fn parse_pyright_json(
             let file = relativize(&d.file, cwd);
             // Pyright lines are 0-indexed.
             let line = d.range.map(|r| r.start.line + 1);
-            let msg = d
-                .message
-                .lines()
-                .next()
-                .unwrap_or(&d.message)
-                .trim()
-                .to_string();
+            let msg = d.message;
 
             match d.severity.as_str() {
                 "error" => errors.push(Diagnostic {
@@ -107,7 +101,7 @@ mod tests {
                 {
                     "file": "/repo/src/app.py",
                     "severity": "error",
-                    "message": "Argument of type \"str\" cannot be assigned to parameter \"x\" of type \"int\"",
+                    "message": "Argument of type \"str\" cannot be assigned to parameter \"x\" of type \"int\"\n  \"str\" is incompatible with \"int\"",
                     "rule": "reportArgumentType",
                     "range": {"start": {"line": 9, "character": 4}}
                 },
@@ -135,6 +129,11 @@ mod tests {
         assert_eq!(r.totals.duration_s, 0.42);
         assert_eq!(r.errors[0].file.as_deref(), Some("src/app.py"));
         assert_eq!(r.errors[0].line, Some(10));
+        assert!(
+            r.errors[0]
+                .msg
+                .contains("\"str\" is incompatible with \"int\"")
+        );
         assert_eq!(r.warnings.len(), 1);
         assert_eq!(r.warnings[0].count, 2);
         assert_eq!(r.warnings[0].locations, vec!["src/a.py:1", "src/b.py:3"]);

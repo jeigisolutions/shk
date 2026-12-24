@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -9,11 +9,6 @@ use serde::Serialize;
 
 use crate::schema::{WarningGroup, emit_json as schema_emit_json, round_duration_s};
 
-pub const MAX_LOCATIONS_PER_GROUP: usize = 3;
-pub const MAX_WARNING_GROUPS: usize = 20;
-pub const MAX_MSG_CHARS: usize = 600;
-pub const MAX_VAL_CHARS: usize = 250;
-pub const MAX_FALLBACK_CHARS: usize = 16_000;
 /// Maximum bytes captured per child output stream (`stdout` or `stderr`).
 pub const MAX_CAPTURE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -273,16 +268,6 @@ pub fn unwrap_js_runner<'a>(
     None
 }
 
-pub fn truncate_chars(s: &str, max: usize) -> String {
-    if s.chars().count() <= max {
-        s.to_string()
-    } else {
-        let mut out: String = s.chars().take(max).collect();
-        out.push('…');
-        out
-    }
-}
-
 pub fn relativize(path: &str, cwd: Option<&Path>) -> String {
     if let Some(base) = cwd
         && let Ok(rel) = Path::new(path).strip_prefix(base)
@@ -295,18 +280,16 @@ pub fn relativize(path: &str, cwd: Option<&Path>) -> String {
 
 /// Graceful degradation for unseen error formats: whenever `exit_code != 0` and
 /// structured parsing extracts 0 errors/failures, surface full raw `stderr`/`stdout`
-/// (capped only at `MAX_FALLBACK_CHARS`) so an unrecognized upstream error never
-/// hides the root cause.
+/// so an unrecognized upstream error never hides the root cause.
 pub fn fallback_error_msg(stderr: &str, stdout: &str, default_msg: String) -> String {
     let err_t = stderr.trim();
     let out_t = stdout.trim();
-    let combined = match (err_t.is_empty(), out_t.is_empty()) {
-        (true, true) => return default_msg,
+    match (err_t.is_empty(), out_t.is_empty()) {
+        (true, true) => default_msg,
         (false, true) => err_t.to_string(),
         (true, false) => out_t.to_string(),
         (false, false) => format!("{err_t}\n{out_t}"),
-    };
-    truncate_chars(&combined, MAX_FALLBACK_CHARS)
+    }
 }
 
 pub fn group_warnings(
@@ -316,28 +299,30 @@ pub fn group_warnings(
     for (code, msg, file, line) in items {
         let entry = by_key.entry((code, msg)).or_insert_with(|| (0, Vec::new()));
         entry.0 += 1;
-        if entry.1.len() < MAX_LOCATIONS_PER_GROUP {
-            let loc = match line {
+        if !file.is_empty() {
+            entry.1.push(match line {
                 Some(l) => format!("{file}:{l}"),
                 None => file,
-            };
-            if !entry.1.contains(&loc) {
-                entry.1.push(loc);
-            }
+            });
         }
     }
 
     let mut groups: Vec<WarningGroup> = by_key
         .into_iter()
-        .map(|((code, msg), (count, locations))| WarningGroup {
-            code,
-            msg,
-            count,
-            locations,
+        .map(|((code, msg), (count, mut locations))| {
+            if locations.len() > 1 {
+                let mut seen = HashSet::new();
+                locations.retain(|loc| seen.insert(loc.clone()));
+            }
+            WarningGroup {
+                code,
+                msg,
+                count,
+                locations,
+            }
         })
         .collect();
     groups.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.msg.cmp(&b.msg)));
-    groups.truncate(MAX_WARNING_GROUPS);
     groups
 }
 
@@ -502,9 +487,13 @@ mod tests {
             .map(|i| format!("unseen error line {i}"))
             .collect::<Vec<_>>()
             .join("\n");
+        let detail = "界".repeat(16_001);
+        let stderr = format!("{stderr}\n{detail}\nlast stderr detail");
         let msg = fallback_error_msg(&stderr, "stdout detail", "default".to_string());
         assert!(msg.contains("unseen error line 1"));
         assert!(msg.contains("unseen error line 15"));
+        assert!(msg.contains(&detail));
+        assert!(msg.contains("last stderr detail"));
         assert!(msg.contains("stdout detail"));
     }
 

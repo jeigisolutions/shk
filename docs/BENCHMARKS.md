@@ -1,7 +1,8 @@
 # Shrink (`shk`) Benchmark Ledger
 
-All benchmarks compare **raw CLI output** vs **RTK (downstream text compressor)** vs **`shk` (semantic extractor)** on the exact same real-world repository and command flags.  
-Token counts are approximated as `ceil(chars / 4)` for apples-to-apples comparison across tools.
+These are live measurements from December 2026. Head-to-head rows run the same task and command flags on the same repository in raw, RTK and `shk` modes. Some tables report only raw and `shk` runs. Bytes and elapsed times are measured. Token counts are estimates using `ceil(characters / 4)`. Cold and warm builds can produce different amounts of output and take different amounts of time.
+
+The recorded outputs below predate the change to retain full extracted values, warning groups and locations. Current reports can be larger. In particular, pytest now preserves the rendered comparison in `message` instead of assigning `actual` and `expected` by position. The original measurements and examples are preserved here for comparison.
 
 ---
 
@@ -9,7 +10,7 @@ Token counts are approximated as `ceil(chars / 4)` for apples-to-apples comparis
 
 Date: **2026-12-20**  
 Rust toolchain: `cargo 1.93.1`  
-Comparison: RTK (downstream text compressor) vs `shk` (release build)
+Comparison: RTK vs `shk` (release build)
 
 ### Head-to-Head Results
 

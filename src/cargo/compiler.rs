@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use serde::Deserialize;
 
 use crate::schema::{Diagnostic, WarningGroup};
-use crate::util::{MAX_FALLBACK_CHARS, group_warnings, truncate_chars};
+use crate::util::group_warnings;
 
 #[derive(Debug, Default)]
 pub struct CompilerDiagnostics {
@@ -13,9 +13,7 @@ pub struct CompilerDiagnostics {
 }
 
 impl CompilerDiagnostics {
-    /// Groups warnings by `(code, msg)` sorted by frequency descending, keeping
-    /// up to `MAX_LOCATIONS_PER_GROUP` sample `file:line` locations per group
-    /// and capping at `MAX_WARNING_GROUPS` groups.
+    /// Groups warnings by `(code, msg)` sorted by frequency descending, with all unique locations.
     pub fn grouped_warnings(&self) -> Vec<WarningGroup> {
         let items = self
             .warnings
@@ -225,10 +223,10 @@ pub fn extract_stderr_error(stderr: &str) -> Option<String> {
         if fallback.is_empty() {
             None
         } else {
-            Some(truncate_chars(&fallback.join("\n"), MAX_FALLBACK_CHARS))
+            Some(fallback.join("\n"))
         }
     } else {
-        Some(truncate_chars(&error_lines.join("\n"), MAX_FALLBACK_CHARS))
+        Some(error_lines.join("\n"))
     }
 }
 

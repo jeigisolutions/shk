@@ -15,10 +15,16 @@ pub fn parse_tsc_output(
 ) -> CheckReport {
     let mut errors = Vec::new();
 
-    for raw in stdout.lines().chain(stderr.lines()) {
-        let line = raw.trim();
-        if let Some(diag) = parse_tsc_line(line, cwd) {
-            errors.push(diag);
+    for stream in [stdout, stderr] {
+        let mut lines = stream.lines().peekable();
+        while let Some(raw) = lines.next() {
+            if let Some(mut diag) = parse_tsc_line(raw.trim(), cwd) {
+                while let Some(detail) = lines.next_if(|s| s.starts_with(char::is_whitespace)) {
+                    diag.msg.push('\n');
+                    diag.msg.push_str(detail);
+                }
+                errors.push(diag);
+            }
         }
     }
 
@@ -81,7 +87,7 @@ mod tests {
 
     #[test]
     fn parses_tsc_errors() {
-        let out = "src/app.ts(14,5): error TS2322: Type 'string' is not assignable to type 'number'.\n\
+        let out = "src/app.ts(14,5): error TS2322: Type 'string' is not assignable to type 'number'.\n  Types of property 'id' are incompatible.\n\
                    src/util.ts:9:3 - error TS2304: Cannot find name 'foo'.\n";
         let r = parse_tsc_output(out, "", 2, 0.35, None);
         assert_eq!(r.status, Status::Fail);
@@ -89,6 +95,12 @@ mod tests {
         assert_eq!(r.errors[0].code.as_deref(), Some("TS2322"));
         assert_eq!(r.errors[0].file.as_deref(), Some("src/app.ts"));
         assert_eq!(r.errors[0].line, Some(14));
+        assert!(
+            r.errors[0]
+                .msg
+                .contains("Types of property 'id' are incompatible.")
+        );
+        assert!(!r.errors[0].msg.contains("Cannot find name"));
         assert_eq!(r.errors[1].code.as_deref(), Some("TS2304"));
         assert_eq!(r.errors[1].line, Some(9));
     }

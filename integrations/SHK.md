@@ -1,4 +1,4 @@
-# Shrink (`shk`) — Semantic CLI Output Extractor
+# Shrink (`shk`) — Structured CLI Output for Coding Agents
 
 Use `shk` to get compact, structured JSON output on noisy dev commands (works alongside or without `PreToolUse` hooks).
 
@@ -22,4 +22,6 @@ shk gh pr list|view|checks | run list|view | issue list|view
 ```
 
 - Supports `env VAR=VAL ...`, full binary paths, and `git -C <dir>`.
-- Escape hatch: omit `shk` if raw output is genuinely needed; pass `shk --pretty ...` for formatted JSON.
+- Reports contain selected fields. Request `gh issue view 123 --json body` when you need the issue description.
+- For pytest, read `assertion` and `message` together. Do not assign expected and actual values from operand order. Check `totals.xfailed` and `totals.xpassed` when present.
+- Use `shk --pretty ...` for indented JSON. For raw logs, run the underlying command outside the agent hook.

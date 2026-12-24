@@ -58,7 +58,7 @@ pub struct CheckReport {
     pub warnings: Vec<WarningGroup>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize)]
 pub struct TestTotals {
     pub tests: usize,
     #[serde(skip_serializing_if = "is_zero")]
@@ -69,6 +69,10 @@ pub struct TestTotals {
     pub ignored: usize,
     #[serde(skip_serializing_if = "is_zero")]
     pub skipped: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub xfailed: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub xpassed: usize,
     #[serde(skip_serializing_if = "is_zero")]
     pub warnings: usize,
     pub duration_s: f64,
@@ -152,13 +156,9 @@ impl TestReport {
         Self {
             status: Status::Fail,
             totals: TestTotals {
-                tests: 0,
-                failed: 0,
                 errors: 1,
-                ignored: 0,
-                skipped: 0,
-                warnings: 0,
                 duration_s,
+                ..TestTotals::default()
             },
             failures: vec![TestFailure {
                 test: test.to_string(),

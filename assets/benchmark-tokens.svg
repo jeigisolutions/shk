@@ -25,13 +25,13 @@
   <rect x="0.5" y="0.5" width="959" height="761" rx="16" fill="url(#bg)" stroke="#1E293B" stroke-width="1"/>
   <rect x="0.5" y="0.5" width="959" height="4" rx="2" fill="url(#accentTop)"/>
   <text x="28" y="42" class="sans" fill="#F8FAFC" font-size="21" font-weight="700">Token Footprint Across Stacks: Raw vs. RTK vs. Shrink (shk)</text>
-  <text x="28" y="65" class="sans" fill="#94A3B8" font-size="13">Live runs on real open-source repositories — lower is better (log10 scale, exact token counts)</text>
+  <text x="28" y="65" class="sans" fill="#94A3B8" font-size="13">Recorded runs • Estimated tokens (characters ÷ 4, rounded up) • Logarithmic scale</text>
   <rect x="28" y="82" width="12" height="12" rx="3" fill="#334155"/>
   <text x="46" y="92" class="sans" fill="#94A3B8" font-size="12" font-weight="500">Raw CLI output</text>
   <rect x="163" y="82" width="12" height="12" rx="3" fill="url(#rtkBar)"/>
   <text x="181" y="92" class="sans" fill="#A5B4FC" font-size="12" font-weight="500">RTK</text>
   <rect x="230" y="82" width="12" height="12" rx="3" fill="url(#shkBar)"/>
-  <text x="248" y="92" class="sans" fill="#34D399" font-size="12" font-weight="600">Shrink (shk) — semantic extractor</text>
+  <text x="248" y="92" class="sans" fill="#34D399" font-size="12" font-weight="600">Shrink (shk) — JSON reports</text>
   <text x="928" y="92" text-anchor="end" class="sans" fill="#64748B" font-size="11.5" font-weight="500">shk vs. raw</text>
   <line x1="24" y1="108" x2="936" y2="108" stroke="#1E293B" stroke-width="1"/>
   <line x1="334.4" y1="112" x2="334.4" y2="702" stroke="#1E293B" stroke-width="1" stroke-dasharray="3,4"/>
@@ -157,5 +157,5 @@
   <g transform="translate(812.0 656.0)" fill="none" stroke="#34D399" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M 2 3 L 7.5 11.5 L 10.5 8 L 15.5 15.5"/><path d="M 11.2 15.5 L 15.8 15.8 L 15.8 11.2"/></g>
   <text x="928" y="670" text-anchor="end" class="mono" fill="#34D399" font-size="14.5" font-weight="700">-96.2%</text>
   <line x1="24" y1="728" x2="936" y2="728" stroke="#1E293B" stroke-width="1"/>
-  <text x="28" y="748" class="sans" fill="#64748B" font-size="11">Measured live on macOS (Xcode 26.2, Cargo 1.93.1, RTK 0.48.0, OpenTofu 1.13, Ansible 2.21, gh 2.101) • Full ledger in docs/BENCHMARKS.md</text>
+  <text x="28" y="748" class="sans" fill="#64748B" font-size="11">Measured live on macOS (Xcode 26.2, Cargo 1.93.1, RTK 0.48.0, OpenTofu 1.13, Ansible 2.21, gh 2.101) • See docs/BENCHMARKS.md</text>
 </svg>

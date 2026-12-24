@@ -24,12 +24,12 @@
   </defs>
   <rect x="0.5" y="0.5" width="959" height="445" rx="16" fill="url(#bg2)" stroke="#1E293B" stroke-width="1"/>
   <rect x="0.5" y="0.5" width="959" height="4" rx="2" fill="url(#accentTop2)"/>
-  <text x="28" y="42" class="sans" fill="#F8FAFC" font-size="21" font-weight="700">Runtime Overhead: Comparable or Faster Wall Time</text>
+  <text x="28" y="42" class="sans" fill="#F8FAFC" font-size="21" font-weight="700">Elapsed Time for Selected Commands</text>
   <text x="28" y="65" class="sans" fill="#94A3B8" font-size="13">Warm-run wall time in milliseconds — shorter bar is faster (normalized per command, exact ms labeled)</text>
   <rect x="28" y="82" width="12" height="12" rx="3" fill="url(#rtkSpeed)"/>
   <text x="46" y="92" class="sans" fill="#A5B4FC" font-size="12" font-weight="500">RTK</text>
   <rect x="96" y="82" width="12" height="12" rx="3" fill="url(#shkSpeed)"/>
-  <text x="114" y="92" class="sans" fill="#22D3EE" font-size="12" font-weight="600">Shrink (shk) — semantic extractor</text>
+  <text x="114" y="92" class="sans" fill="#22D3EE" font-size="12" font-weight="600">Shrink (shk) — JSON reports</text>
   <line x1="24" y1="108" x2="936" y2="108" stroke="#1E293B" stroke-width="1"/>
   <text x="28" y="144" class="sans" fill="#34D399" font-size="10.5" font-weight="700">RUST</text>
   <text x="104" y="144" class="mono" fill="#F1F5F9" font-size="13" font-weight="600">cargo check</text>
@@ -68,5 +68,5 @@
   <text x="852.0" y="366" class="mono" fill="#A5B4FC" font-size="11">467 ms</text>
   <rect x="304" y="374" width="498.4" height="15" rx="3" fill="url(#shkSpeed)"/>
   <text x="810.4" y="386" class="mono" fill="#22D3EE" font-size="11.5" font-weight="700">431 ms</text>
-  <text x="28" y="430" class="sans" fill="#64748B" font-size="11">Single Rust binary (~2 ms dispatch) • No background daemon • Direct structured parsers • Exact exit-code forwarding</text>
+  <text x="28" y="430" class="sans" fill="#64748B" font-size="11">Includes the underlying command and wrapper • Recorded before the change to retain full diagnostics</text>
 </svg>

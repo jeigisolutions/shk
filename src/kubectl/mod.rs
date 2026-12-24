@@ -257,7 +257,12 @@ mod tests {
                 }
             ]
         }"#;
-        let r = parse_get_output(json, "", 0);
+        let detail = format!(
+            "back-off 5m0s restarting failed container {}",
+            "界".repeat(2048)
+        );
+        let json = json.replace("back-off 5m0s restarting failed container", &detail);
+        let r = parse_get_output(&json, "", 0);
         assert_eq!(r.status, Status::Pass);
         assert_eq!(r.kind.as_deref(), Some("Pod"));
         assert_eq!(r.count, 2);
@@ -272,7 +277,7 @@ mod tests {
         assert_eq!(r.items[1].ready.as_deref(), Some("0/1"));
         assert_eq!(r.items[1].restarts, 7);
         assert_eq!(r.items[1].reason.as_deref(), Some("CrashLoopBackOff"));
-        assert!(r.items[1].detail.as_deref().unwrap().contains("back-off"));
+        assert!(r.items[1].detail.as_deref().unwrap().contains(&detail));
     }
 
     #[test]

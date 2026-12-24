@@ -373,11 +373,9 @@ pub fn parse_nextest_output(
         totals: TestTotals {
             tests: passed + failed + skipped,
             failed,
-            errors: 0,
-            ignored: 0,
             skipped,
-            warnings: 0,
             duration_s,
+            ..TestTotals::default()
         },
         failures,
     }

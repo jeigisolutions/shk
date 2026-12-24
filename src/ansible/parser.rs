@@ -2,7 +2,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::schema::{Status, is_zero};
-use crate::util::{MAX_MSG_CHARS, fallback_error_msg, truncate_chars};
+use crate::util::fallback_error_msg;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct AnsibleTotals {
@@ -196,43 +196,14 @@ fn usize_field(obj: &Value, key: &str) -> usize {
     obj.get(key).and_then(Value::as_u64).unwrap_or(0) as usize
 }
 
-fn compact_lines(s: &str) -> String {
-    s.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect::<Vec<_>>()
-        .join(" | ")
-}
-
 fn extract_single_msg(obj: &Value) -> Option<String> {
-    let msg = obj
-        .get("msg")
-        .and_then(Value::as_str)
-        .map(compact_lines)
-        .filter(|s| !s.is_empty());
-    let stderr = obj
-        .get("stderr")
-        .and_then(Value::as_str)
-        .map(compact_lines)
-        .filter(|s| !s.is_empty());
-    let stdout = obj
-        .get("stdout")
-        .and_then(Value::as_str)
-        .map(compact_lines)
-        .filter(|s| !s.is_empty());
-
-    match (msg, stderr, stdout) {
-        (Some(m), Some(e), _) if m.eq_ignore_ascii_case("non-zero return code") => {
-            Some(format!("{m}: {e}"))
-        }
-        (Some(m), None, Some(o)) if m.eq_ignore_ascii_case("non-zero return code") => {
-            Some(format!("{m}: {o}"))
-        }
-        (Some(m), _, _) => Some(m),
-        (None, Some(e), _) => Some(e),
-        (None, None, Some(o)) => Some(o),
-        (None, None, None) => None,
-    }
+    let parts: Vec<_> = ["msg", "stderr", "stdout"]
+        .into_iter()
+        .filter_map(|key| obj.get(key).and_then(Value::as_str))
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(": "))
 }
 
 fn extract_failure_msg(res: &Value, is_unreachable: bool) -> String {
@@ -248,21 +219,19 @@ fn extract_failure_msg(res: &Value, is_unreachable: bool) -> String {
                         .unwrap_or(false)
             })
             .filter_map(extract_single_msg)
-            .take(3)
             .collect();
         if !item_msgs.is_empty() {
-            return truncate_chars(&item_msgs.join(" | "), MAX_MSG_CHARS);
+            return item_msgs.join(" | ");
         }
     }
 
-    let raw = extract_single_msg(res).unwrap_or_else(|| {
+    extract_single_msg(res).unwrap_or_else(|| {
         if is_unreachable {
             "host unreachable".to_string()
         } else {
             "task failed".to_string()
         }
-    });
-    truncate_chars(&raw, MAX_MSG_CHARS)
+    })
 }
 
 #[cfg(test)]
@@ -383,7 +352,10 @@ mod tests {
                             "msg": "One or more items failed",
                             "results": [
                                 {"failed": false, "msg": "ok"},
-                                {"failed": true, "msg": "nginx is stopped"}
+                                {"failed": true, "msg": "nginx is stopped"},
+                                {"failed": true, "msg": "database unavailable"},
+                                {"failed": true, "msg": "worker disconnected"},
+                                {"failed": true, "msg": "cache unreachable"}
                             ]
                         }
                     }
@@ -397,7 +369,16 @@ mod tests {
         let report = parse_ansible_json(stdout, "", 2, 0.8);
         assert_eq!(report.status, Status::Fail);
         assert_eq!(report.failures.len(), 1);
-        assert_eq!(report.failures[0].msg, "nginx is stopped");
+        let message = &report.failures[0].msg;
+        for detail in [
+            "nginx is stopped",
+            "database unavailable",
+            "worker disconnected",
+            "cache unreachable",
+        ] {
+            assert!(message.contains(detail));
+        }
+        assert!(!message.contains("ok"));
     }
 
     #[test]

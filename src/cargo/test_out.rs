@@ -1,5 +1,4 @@
 use crate::schema::TestFailure;
-use crate::util::{MAX_MSG_CHARS, MAX_VAL_CHARS, truncate_chars};
 
 #[derive(Debug, Default)]
 pub struct TestRunSummary {
@@ -9,8 +8,6 @@ pub struct TestRunSummary {
     pub saw_summary: bool,
     pub failures: Vec<TestFailure>,
 }
-
-const MAX_OUTPUT_CHARS: usize = 300;
 
 pub fn parse_libtest_output(lines: &[String]) -> TestRunSummary {
     let mut summary = TestRunSummary::default();
@@ -168,18 +165,17 @@ pub(crate) fn parse_failure_block(test_name: &str, block: &[&str]) -> TestFailur
     let output = if pre_panic_output.is_empty() {
         None
     } else {
-        let joined = pre_panic_output.join("\n");
-        Some(truncate_chars(&joined, MAX_OUTPUT_CHARS))
+        Some(pre_panic_output.join("\n"))
     };
 
     TestFailure {
         test: test_name.to_string(),
         file,
         line: line_num,
-        assertion: assertion.map(|s| truncate_chars(&s, MAX_MSG_CHARS)),
-        actual: actual.map(|s| truncate_chars(&s, MAX_VAL_CHARS)),
-        expected: expected.map(|s| truncate_chars(&s, MAX_VAL_CHARS)),
-        message: message.map(|s| truncate_chars(&s, MAX_MSG_CHARS)),
+        assertion,
+        actual,
+        expected,
+        message,
         output,
     }
 }
@@ -330,5 +326,30 @@ mod tests {
             summary.failures[0].message.as_deref(),
             Some("Error: Os { code: 2, kind: NotFound }")
         );
+    }
+
+    #[test]
+    fn retains_long_panic_output_and_comparison_values() {
+        let value = "界".repeat(4096);
+        let output = format!("payload {value} end");
+        let left = format!("\"{value}A\"");
+        let right = format!("\"{value}B\"");
+        let lines = [
+            "---- test_payload stdout ----".to_string(),
+            output.clone(),
+            "thread 'test_payload' panicked at src/lib.rs:3:7:".into(),
+            "assertion `left == right` failed".into(),
+            format!("  left: {left}"),
+            format!(" right: {right}"),
+            String::new(),
+            "failures:".into(),
+            "    test_payload".into(),
+            "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s".into(),
+        ];
+        let summary = parse_libtest_output(&lines);
+        let failure = &summary.failures[0];
+        assert_eq!(failure.output.as_deref(), Some(output.as_str()));
+        assert_eq!(failure.actual.as_deref(), Some(left.as_str()));
+        assert_eq!(failure.expected.as_deref(), Some(right.as_str()));
     }
 }

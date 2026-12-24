@@ -4,71 +4,92 @@
 
 # Shrink (`shk`)
 
-**Semantic CLI output extractor for coding agents.**  
-*Transform noisy CLI output into minimal, consumable JSON — never guess, never truncate.*
+**Structured CLI output for coding agents.**
+
+Turn build logs, test failures and repository state into compact JSON.
 
 [![Version](https://img.shields.io/badge/version-v0.1.0-22D3EE?labelColor=0F172A)](#quick-start)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34D399?labelColor=0F172A)](Cargo.toml)
-[![Harnesses](https://img.shields.io/badge/harnesses-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20OpenCode%20%7C%20Hermes%20%7C%20Vibe-6366F1?labelColor=0F172A)](#work-in-your-agent)
+[![Harnesses](https://img.shields.io/badge/harnesses-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20OpenCode%20%7C%20Hermes%20%7C%20Vibe-6366F1?labelColor=0F172A)](#agent-setup)
 
 </div>
 
 ---
 
-**Stop burning your context window on build noise.**  
-Every `cargo test`, `xcodebuild`, `pytest`, or `docker build` dumps thousands of lines of banners, compiler ASCII art, and passing test names straight into your agent's context. **Shrink (`shk`)** collapses them into one minimal JSON line — up to **99.996% smaller** with negligible runtime overhead.
+Run `shk` before a supported command. When a build fails, the agent can read the file, line and diagnostic directly. When a test suite passes, it gets the totals without a line for every passing test.
 
-<p align="center">
-  <img src="assets/benchmark-tokens.svg" alt="Token Footprint Across Stacks: Raw vs. RTK vs. Shrink (shk)" width="100%" />
-</p>
-
-<p align="center">
-  <img src="assets/benchmark-speed.svg" alt="Speed and Runtime Overhead: Shrink (shk) vs. RTK" width="100%" />
-</p>
-
-*All runs measured live on real repositories (`ceil(chars / 4)` tokens). Full 11-workload ledger in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).*
-
----
-
-## How It Works
-
-### Semantic extraction, not text compression
-
-Other solutions sit **downstream as text compressors** — filtering, grouping, and truncating human terminal output until the agent wastes a turn bypassing them.
-
-**Shrink (`shk`) is a Semantic Extractor.**
-
-It transforms noisy CLI output into one minimal, consumable JSON schema:
-
-- **Native machine-readable channels where available** — automatically switches tools to `--message-format=json`, `-json`, `-o json`, `--porcelain=v2`, `ANSIBLE_STDOUT_CALLBACK=json`, or TAP.
-- **Structured parsing when a tool has none** — extracts clean diagnostics and test failures from `pytest`, `xcodebuild`, `swift`, `tsc`, and `docker build`.
-- **Zero arbitrary truncation** — exact exit-code forwarding, with open-ended inspection tools left untouched.
-
-### Catches real-world agent commands
-
-Agents rarely run bare `cargo test` — they emit `env VAR=VAL ...`, full binary paths (`/path/to/cargo`), `cd <dir> && ...`, `uv run`, `npx`, or `git -C <dir>`.
-
-Other wrappers often fail to catch these calls and silently fall back to raw output. Shrink unwraps environment prefixes, execution paths, and runners before matching, so the command is caught reliably every time.
-
-### Example outputs
-
-Failing `xcodebuild` on a Swift macOS app (`1,795 lines / 269 KB` → `1 line / 213 bytes`, **-99.92%**):
-
-```json
-{"status":"fail","totals":{"errors":1,"warnings":0,"duration_s":2.5},"errors":[{"file":"App/Utilities.swift","line":53,"msg":"cannot convert return expression of type 'String' to return type 'Int'"}]}
+```bash
+shk cargo test
+shk --pretty uv run pytest
+shk xcodebuild -scheme App build
 ```
 
-Failing `cargo test` on a 933-test Rust workspace (`1,642 lines / 121 KB` → `1 line / 501 bytes`, **-99.6%**):
+For example, a failed macOS build produced 1,795 lines of output. Here is the diagnostic from the [recorded run](docs/BENCHMARKS.md), formatted for readability.
 
 ```json
-{"status":"fail","totals":{"tests":933,"failed":1,"ignored":20,"warnings":74,"duration_s":131.19},"failures":[{"test":"ui::design_system::audit::production_renderers_cannot_introduce_local_color_literals","file":"src/ui/design_system/audit.rs","line":149,"message":"src/ui/architecture/style.rs:525: move this color to assets/ui.theme.json | ..."}]}
+{
+  "status": "fail",
+  "totals": { "errors": 1, "warnings": 0, "duration_s": 2.5 },
+  "errors": [
+    {
+      "file": "App/Utilities.swift",
+      "line": 53,
+      "msg": "cannot convert return expression of type 'String' to return type 'Int'"
+    }
+  ]
+}
 ```
 
----
+The build exited with code 65 in all three runs. The raw command produced 269,118 bytes. RTK returned 23,096 bytes and `shk` returned 213 bytes.
+
+## Quick Start
+
+### Install `shk`
+
+```bash
+# Pre-built binary (macOS, Linux, Windows via Git Bash)
+curl -fsSL https://raw.githubusercontent.com/jeigisolutions/shk/main/install.sh | sh
+
+# Or build from source with Cargo
+cargo install --git https://github.com/jeigisolutions/shk.git
+```
+
+### Try it without hooks
+
+Run `shk git status` in a Git checkout or `shk --pretty cargo test` in a Rust project. The underlying tool must be installed. To use `shk` automatically, see [agent setup](#agent-setup).
+
+## How it works
+
+The command determines which fields appear in the JSON report. For example, `shk` requests Cargo's JSON diagnostics and Git's porcelain status, and parses the text that pytest and Xcode print. By default it emits one JSON object on one line. Use `--pretty` before the command to indent it.
+
+- **Diagnostics.** Where a check groups warnings, each group keeps the count and every distinct reported location. Long values, messages and warning lists can make a report large.
+- **Test failures.** Reports include the test name and available source location, assertion and error details. For pytest, `assertion` holds the source expression when available and `message` carries pytest's rendered details. Operand order alone does not establish `actual` and `expected`, so pytest comparisons omit those fields. Nonzero `xfailed` and `xpassed` counts contribute to `totals.tests`. Deselected tests do not.
+- **Exit codes.** When a wrapped command exits normally, `shk` forwards its exit code. Each captured output stream has a 64 MiB safety limit. Exceeding it stops the command and reports a capture failure with exit code 127.
+- **Scope.** Reports select fields for a specific task. For example, `shk gh issue view` returns metadata and omits the body. Use `gh issue view 123 --json body` to request it. Tool versions and output flags affect what the parser sees. The wrapper cannot recover text that a tool omits or shortens. It reads Vitest report files up to 64 MiB and falls back to inline output if the file is larger.
+
+### Reading a pytest failure
+
+For `assert expected_price == actual_price`, pytest reported the comparison below. The source and the evaluated expression appear together in the failure record.
+
+```json
+{
+  "test": "test_roles.py::test_price",
+  "file": "test_roles.py",
+  "line": 6,
+  "assertion": "assert expected_price == actual_price",
+  "message": "assert 42 == 41"
+}
+```
+
+### When you need the original output
+
+Commands such as `rg`, `cat`, `git diff` and `git show` pass through unchanged. For example, a search may depend on the very last match. The shell hook also skips pipelines, redirections and most command chains. It recognizes a single leading `cd <dir> &&` and common runner forms listed below.
+
+For the complete log of a supported command, run it directly in a terminal without the agent hook. Optional [CLI hygiene rules](integrations/CLI_HYGIENE.md) are available through `shk init --all`.
 
 ## What Shrink Supports
 
-| Ecosystem | Supported Commands | Also Unwraps | Structured Source |
+| Ecosystem | Supported Commands | Recognized forms | Input format or parser |
 |---|---|---|---|
 | **Rust** | `cargo check\|c`, `cargo build\|b`, `cargo clippy`, `cargo doc`, `cargo test\|t`, `cargo nextest run`, `cargo fmt --check`, `cargo deny check` | `env VAR=VAL`, full paths, `cd &&` | `--message-format=json`, `--format json`, `libtest`/nextest, rustfmt diff |
 | **Python** | `pytest`, `ruff check`, `pyright`, `basedpyright` | `uv run [flags]`, `python -m`, `python3 -m` | `--tb=short -r fE`, `--output-format=json`, `--outputjson` |
@@ -81,59 +102,30 @@ Failing `cargo test` on a 933-test Rust workspace (`1,642 lines / 121 KB` → `1
 | **GitHub CLI** | `gh pr list\|view\|checks`, `gh run list\|view`, `gh issue list\|view` | `env VAR=VAL`, full paths | Native `--json <fields>` |
 | **Git** | `git status`, `git log`, `git merge` | `git -C <dir>` | `--porcelain=v2 --branch`, delimited format |
 
-### Why It Doesn't Wrap Everything
+## Benchmarks
 
-`shk` intentionally leaves open-ended inspection commands (`cat`, `sed`, `rg`, `grep`, `ps`, `tail`, `ls`, `git diff`, `git show`) **untouched**. They have no fixed semantic schema — filtering or truncating them risks silently hiding the exact line the agent asked for (and JSON-escaping verbatim diffs actually *adds* `+3.1%` tokens).
+These charts show direct runs of the same tasks with raw commands, RTK and `shk`. The output chart estimates tokens with `ceil(characters / 4)`. The timing chart shows elapsed time for selected warm runs. Session costs and the time spent inside the wrapper alone are outside these measurements.
 
-For those common high-burn commands, this repository also provides **optional** CLI token hygiene rules in [`integrations/CLI_HYGIENE.md`](integrations/CLI_HYGIENE.md) (e.g., filtering `ps`, scoping `rg`, piping `.jsonl` through `jq -c`). They are not required to use `shk` and are never forced on you — opt in with `shk init --all` if you want them, or stick to `shk init` for hooks and core `SHK.md` only.
+The charts predate the change to keep full diagnostic values and all warning locations. Current output can be larger. See the [benchmark ledger](docs/BENCHMARKS.md) for recorded commands, byte counts, exit codes and examples, including cases where RTK produced less output.
 
----
+<p align="center">
+  <img src="assets/benchmark-tokens.svg" alt="Estimated output tokens by command for raw output, RTK and Shrink" width="100%" />
+</p>
 
-## Quick Start
+<p align="center">
+  <img src="assets/benchmark-speed.svg" alt="Recorded warm-run wall times for RTK and Shrink" width="100%" />
+</p>
 
-### 1. Install `shk`
-
-```bash
-# Pre-built binary (macOS, Linux, Windows via Git Bash) — zero dependencies
-curl -fsSL https://raw.githubusercontent.com/jeigisolutions/shk/main/install.sh | sh
-
-# Or build from source with Cargo
-cargo install --git https://github.com/jeigisolutions/shk.git
-```
-
-### 2. Wire Your Coding Agents
+## Agent setup
 
 ```bash
-shk init          # Wire hooks + core SHK.md rules (recommended)
-shk init --all    # Also include optional CLI_HYGIENE.md rules for untouched tools
+shk init --dry-run  # Preview changes
+shk init            # Configure detected agents
+shk init --all      # Also install optional CLI hygiene rules
+shk init --uninstall
 ```
 
-Auto-detects installed agents (**Claude Code**, **Codex**, **Antigravity**, **OpenCode**, **Hermes**, **Mistral Vibe**). Supports `--dry-run`, `--uninstall`, and per-agent flags — see [`docs/INSTALL.md`](docs/INSTALL.md).
-
-### 3. Or Use Directly as a CLI Wrapper
-
-```bash
-shk cargo test
-shk --pretty cargo clippy
-shk uv run pytest
-shk xcodebuild -scheme App build
-```
-
----
-
-## Documentation
-
-- [`docs/INSTALL.md`](docs/INSTALL.md) — automated and manual harness setup.
-- [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — full head-to-head benchmark ledger and sample outputs.
-- [`docs/CORPUS_TESTING.md`](docs/CORPUS_TESTING.md) — weekly version-drift and real open-source corpus testing protocol.
-- [`docs/PS_HABIT_RULE.md`](docs/PS_HABIT_RULE.md) & [`docs/RG_HABIT_RULE.md`](docs/RG_HABIT_RULE.md) — why open-ended inspection tools belong in habit rules, not lossy filters.
-- [`AGENTS.md`](AGENTS.md) — engineering rules for adding new adapters without drifting into lossy heuristics.
-
----
-
-## Work in Your Agent
-
-With a hook or plugin, `shk init` installs it automatically and extraction runs transparently on every matching command. Running `shk init` with no flags detects every supported harness on your machine and wires them all at once; each command below targets one harness directly.
+Use a per-agent flag to target one integration. The [agent instructions](integrations/SHK.md) and [tool registry](integrations/tools.json) describe which commands to wrap. See [corpus testing](docs/CORPUS_TESTING.md) and [adapter guidelines](AGENTS.md) for contributor guidance.
 
 | Harness | Install | How | Verified On |
 |---|---|---|---|
@@ -144,7 +136,7 @@ With a hook or plugin, `shk init` installs it automatically and extraction runs 
 | **Hermes Agent / Desktop** | `shk init --hermes` + `hermes plugins enable shk` | `pre_tool_call` plugin (`~/.hermes/plugins/shk/`) | `v0.20.2` |
 | **Mistral Vibe** | `shk init --vibe` | `pre_tool` hook (`~/.vibe/hooks.toml`) | `v3.2.9` (`3.x+`) |
 
-*Using another harness? Point your agent at [`integrations/agents.json`](integrations/agents.json) and ask it to wire `shk hook` into its own hook config.*
+See the [installation guide](docs/INSTALL.md) for manual setup, other integrations and uninstall instructions.
 
 ## License
 

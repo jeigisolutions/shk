@@ -93,7 +93,12 @@ pub fn run_pytest(
         });
     }
 
-    let total_tests = parsed.passed + parsed.failed + parsed.errors + parsed.skipped;
+    let total_tests = parsed.passed
+        + parsed.failed
+        + parsed.errors
+        + parsed.skipped
+        + parsed.xfailed
+        + parsed.xpassed;
     let status = if captured.exit_code == 0 && parsed.failed == 0 && parsed.errors == 0 {
         Status::Pass
     } else {
@@ -106,10 +111,12 @@ pub fn run_pytest(
             tests: total_tests,
             failed: parsed.failed,
             errors: parsed.errors,
-            ignored: 0,
+            xfailed: parsed.xfailed,
+            xpassed: parsed.xpassed,
             skipped: parsed.skipped,
             warnings: parsed.warnings,
             duration_s: parsed.duration_s.unwrap_or(captured.duration_s),
+            ..TestTotals::default()
         },
         failures: parsed.failures,
     };
