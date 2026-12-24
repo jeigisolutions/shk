@@ -81,3 +81,62 @@ fn retains_distinct_traceback_file_and_error_count() {
     assert_eq!(report["failures"][0]["file"], "conftest.py");
     assert_eq!(report["failures"][0]["line"], 18);
 }
+
+fn pytest_comparison(source: &str, detail: &str) -> Vec<u8> {
+    let detail = detail.replace('\n', "\nE    ");
+    let output = format!(
+        "================ FAILURES ================\n\
+         ________________ test_b ________________\n\
+         test_fail.py:5: in test_b\n    {source}\n\
+         E   {detail}\n\
+         ================ short test summary info ================\n\
+         FAILED test_fail.py::test_b - AssertionError\n\
+         1 failed, 1 passed in 0.01s"
+    );
+    pytest_stdout(&output, 1)
+}
+
+#[test]
+fn literal_failure_keeps_the_source_and_complete_diff_once() {
+    let output = pytest_comparison(
+        r#"assert "List emptied" == "DUXList emptied""#,
+        "AssertionError: assert 'List emptied' == 'DUXList emptied'\n \n - DUXList emptied\n ? ---\n + List emptied",
+    );
+    let expected = r#"{"tests":2,"failed":1,"failures":[{"test":"test_fail.py::test_b","line":5,"assertion":"assert \"List emptied\" == \"DUXList emptied\"","message":"- DUXList emptied\n? ---\n+ List emptied"}]}"#;
+    assert_eq!(output, format!("{expected}\n").as_bytes());
+    assert_eq!(output.len(), 191);
+}
+
+#[test]
+fn exact_literal_comparisons_need_no_second_copy() {
+    for (source, rendered) in [
+        ("assert 42 == 41", "assert 42 == 41"),
+        (r#"assert "a == b" == "界""#, "assert 'a == b' == '界'"),
+    ] {
+        let out: Value = serde_json::from_slice(&pytest_comparison(source, rendered)).unwrap();
+        let failure = &out["failures"][0];
+        assert_eq!(failure["assertion"], source);
+        assert!(failure.get("message").is_none());
+    }
+}
+
+#[test]
+fn distinct_values_types_operators_and_custom_messages_survive() {
+    for (source, rendered) in [
+        ("assert 'a' == 'b'", "assert 'b' == 'a'"),
+        ("assert 'a' == 'b'", "assert 'a' != 'b'"),
+        ("assert '1' == '2'", "assert 1 == 2"),
+        (
+            "assert 'a' == 'b', 'different'",
+            "AssertionError: different\nassert 'a' == 'b'",
+        ),
+        ("assert 'a' == 'b'", "ValueError: assert 'a' == 'b'"),
+        ("assert value == 'b'", "assert 'a' == 'b'\n - b\n + a"),
+        (r#"assert "a\n" == "b""#, "assert 'a' == 'b'"),
+    ] {
+        let out: Value = serde_json::from_slice(&pytest_comparison(source, rendered)).unwrap();
+        let failure = &out["failures"][0];
+        assert_eq!(failure["assertion"], source);
+        assert_eq!(failure["message"], rendered);
+    }
+}

@@ -188,6 +188,67 @@ fn resolve_nodeid(header: &str, map: &HashMap<String, String>) -> String {
         .unwrap_or_else(|| header.to_string())
 }
 
+#[derive(PartialEq)]
+enum Literal<'a> {
+    Text(&'a str),
+    Scalar(&'a str),
+}
+
+// Match only literal spellings we can compare without evaluating Python.
+// Reading a quoted token first keeps operators inside strings intact.
+fn literal(input: &str) -> Option<(Literal<'_>, &str)> {
+    let input = input.trim_start();
+    if let Some(quote @ ('\'' | '"')) = input.chars().next() {
+        let (text, rest) = input[1..].split_once(quote)?;
+        return (!text.contains('\\')).then_some((Literal::Text(text), rest));
+    }
+    let end = input
+        .find([' ', '\t', '=', '!', '<', '>'])
+        .unwrap_or(input.len());
+    let (token, rest) = input.split_at(end);
+    let digits = token.strip_prefix('-').unwrap_or(token);
+    let integer = !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());
+    (integer || matches!(token, "True" | "False" | "None"))
+        .then_some((Literal::Scalar(token), rest))
+}
+
+fn literal_comparison(expr: &str) -> Option<(Literal<'_>, &str, Literal<'_>)> {
+    if expr.contains('\n') {
+        return None;
+    }
+    let (left, rest) = literal(expr.strip_prefix("assert ")?)?;
+    let rest = rest.trim_start();
+    let op = ["==", "!=", "<=", ">=", "<", ">"]
+        .into_iter()
+        .find(|op| rest.starts_with(op))?;
+    let (right, tail) = literal(&rest[op.len()..])?;
+    tail.is_empty().then_some((left, op, right))
+}
+
+fn remove_repeated_comparison(source: &str, lines: &mut Vec<&str>) {
+    let Some(first) = lines.first() else { return };
+    let rendered = first.strip_prefix("AssertionError: ").unwrap_or(first);
+    let Some(comparison) = literal_comparison(source) else {
+        return;
+    };
+    if literal_comparison(rendered) != Some(comparison) {
+        return;
+    }
+
+    lines.remove(0);
+    if lines.first().is_some_and(|line| line.trim().is_empty()) {
+        lines.remove(0);
+    }
+    // Remove only pytest's shared margin. Keep the diff markers and spacing.
+    if lines.first().is_some_and(|line| line.starts_with(" - "))
+        && lines.iter().all(|line| line.starts_with(' '))
+    {
+        for line in lines {
+            *line = &line[1..];
+        }
+    }
+}
+
 fn parse_failure_block(nodeid: &str, block: &[&str]) -> TestFailure {
     let mut file = None;
     let mut line_num = None;
@@ -218,8 +279,7 @@ fn parse_failure_block(nodeid: &str, block: &[&str]) -> TestFailure {
         }
     }
 
-    // Pytest reports expressions, not actual/expected roles. Preserve the
-    // rendered values and comparison details independently of the source.
+    // A fallback assertion copied from the traceback is not independent source evidence.
     let assertion = if source.is_empty() {
         e_lines
             .iter()
@@ -228,7 +288,9 @@ fn parse_failure_block(nodeid: &str, block: &[&str]) -> TestFailure {
             .find(|s| s.starts_with("assert "))
             .map(str::to_string)
     } else {
-        Some(source.join("\n").trim().to_string())
+        let expr = source.join("\n").trim().to_string();
+        remove_repeated_comparison(&expr, &mut e_lines);
+        Some(expr)
     };
 
     TestFailure {
@@ -297,7 +359,7 @@ mod tests {
     }
 
     #[test]
-    fn retains_rendered_pytest_comparison_without_guessing_operand_roles() {
+    fn keeps_literal_diff_without_guessing_operand_roles() {
         let out = "\
 =================================== FAILURES ===================================
 ____________________________________ test_b ____________________________________
@@ -323,8 +385,10 @@ FAILED test_x.py::test_b - AssertionError: assert 'List emptied' == 'DUXList emp
             f.assertion.as_deref(),
             Some("assert \"List emptied\" == \"DUXList emptied\"")
         );
-        let message = f.message.as_deref().unwrap();
-        assert!(message.contains("assert 'List emptied' == 'DUXList emptied'"));
+        assert_eq!(
+            f.message.as_deref(),
+            Some("- DUXList emptied\n+ List emptied")
+        );
         assert!(f.actual.is_none() && f.expected.is_none());
     }
 
