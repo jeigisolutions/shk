@@ -8,7 +8,7 @@
 
 Turn build logs, test failures and repository state into compact JSON.
 
-[![Version](https://img.shields.io/badge/version-v0.1.1-22D3EE?labelColor=0F172A)](#quick-start)
+[![Version](https://img.shields.io/badge/version-v0.1.2-22D3EE?labelColor=0F172A)](#quick-start)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34D399?labelColor=0F172A)](Cargo.toml)
 [![Harnesses](https://img.shields.io/badge/harnesses-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20OpenCode%20%7C%20Hermes%20%7C%20Vibe-6366F1?labelColor=0F172A)](#agent-setup)
 
@@ -101,7 +101,7 @@ A passing run with one skipped test might return `{"passed":19,"skipped":1}`. SH
 
 ### When you need the original output
 
-Commands such as `rg`, `cat`, `git diff`, `git show`, `tsc`, `gh run list`, `gh pr list`, `gh pr view`, `gh issue list` and `gh issue view` pass through unchanged. For example, a search may depend on the very last match. The shell hook also skips pipelines, redirections and most command chains. It recognizes a single leading `cd <dir> &&` and common runner forms listed below.
+SHK leaves searches, file reads and diffs unchanged. A search may depend on the very last match. The shell hook also skips pipelines, redirections and most command chains. It recognizes a single leading `cd <dir> &&` and common runner forms listed below.
 
 For the complete log of a supported command, run it directly in a terminal without the agent hook. Optional [CLI hygiene rules](integrations/CLI_HYGIENE.md) are available through `shk init --all`.
 
