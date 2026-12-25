@@ -1,0 +1,246 @@
+"""Offline release gate regressions. No network, credentials or installed adapters needed."""
+
+import json
+import os
+import tempfile
+import unittest
+from copy import deepcopy
+from pathlib import Path
+from unittest.mock import patch
+
+from release_cases import SUITE, inventory, normalized, scenarios, validate
+from release_gate import compare, load, portable, public_results, save
+from release_tools import TOOLS, check_latest, resolve_one
+
+
+class ReleaseTests(unittest.TestCase):
+    """Cover source selection, deterministic replay, contracts, privacy and publication."""
+
+    def test_inventory(self):
+        """Every tool has a platform and both paths. Removing coverage fails."""
+        inventory()
+        for lane in ["linux", "macos", "windows"]:
+            self.assertTrue(scenarios(lane))
+        with (
+            patch.dict(
+                SUITE, {"cases": [c for c in SUITE["cases"] if c["tool"] != "tsc"]}
+            ),
+            self.assertRaises(ValueError),
+        ):
+            inventory()
+
+    def test_feed_order_and_prereleases(self):
+        """Ensure feed order, prerelease labels and short Apple versions cannot select the wrong build."""
+        data = [
+            {"version": "v" + v, "files": ["linux-x64"]}
+            for v in ("27.0.0-alpha.1", "26.10.0", "26.9.9")
+        ]
+        for items in (data, data[::-1]):
+            self.assertEqual(
+                resolve_one(TOOLS["node"], json.dumps(items), "linux")["version"],
+                "26.10.0",
+            )
+        rss = "<title>Xcode 25 (A12)</title><title>Xcode 25.1 beta (B1)</title><title>Xcode 25.1 (C2)</title>"
+        self.assertEqual(resolve_one(TOOLS["xcodebuild"], rss, "macos")["build"], "C2")
+        with self.assertRaises(ValueError):
+            resolve_one(
+                TOOLS["tsc"],
+                '{"version":"6.2.0-rc","dist":{"integrity":"x","tarball":"x"}}',
+                "linux",
+            )
+
+    def test_assets_and_drift(self):
+        """Fail on missing assets, changed checksums and disappeared providers."""
+        with self.assertRaises(ValueError):
+            resolve_one(
+                TOOLS["gh"],
+                json.dumps(
+                    {
+                        "tag_name": "v3.2.1",
+                        "draft": False,
+                        "prerelease": False,
+                        "assets": [],
+                    }
+                ),
+                "linux",
+            )
+        provider = {"go": {"version": "1.0.0", "sha256": "abc"}}
+        check_latest(provider, provider)
+        for actual in ({}, {"go": {"version": "1.0.1"}}, {"go": {"sha256": "xyz"}}):
+            with self.assertRaises(ValueError):
+                check_latest(provider, actual)
+
+    def test_contract(self):
+        """An empty error array, changed exit, lost message or false pass must block."""
+        rule = {
+            "shape": "json",
+            "equals": {"errors.0.code": "TS123"},
+            "contains": ["price"],
+        }
+        raw = {"exit": 2, "stdout": "price", "stderr": ""}
+        good = {**raw, "stdout": '{"errors":[{"code":"TS123","msg":"price"}]}'}
+        validate(rule, raw, good)
+        for bad in [
+            {**good, "exit": 1},
+            {**raw, "stdout": '{"status":"pass"}'},
+            {**raw, "stdout": '{"errors":[]}'},
+            {**raw, "stdout": '{"errors":[{"code":"TS123"}]}'},
+        ]:
+            with self.assertRaises(ValueError):
+                validate(rule, raw, bad)
+        with self.assertRaises(ValueError):
+            validate({"shape": "native"}, raw, good)
+        with self.assertRaises(ValueError):
+            validate({"shape": "silent"}, raw, good)
+
+    def test_review(self):
+        """All cases, stable output digests and normalized token counts are required."""
+        expected = {
+            "lane": "linux",
+            "conditions": {},
+            "tools": {"abc": "1"},
+            "locks": {},
+            "results": {"sample": {"tokens": 4, "sha256": "x", "exit": 0}},
+        }
+        compare(deepcopy(expected), expected)
+        for key in ("tokens", "sha256", "exit"):
+            changed = deepcopy(expected)
+            changed["results"]["sample"][key] = "different"
+            with self.assertRaises(ValueError):
+                compare(changed, expected)
+        with self.assertRaises(ValueError):
+            compare({**expected, "results": {}}, expected)
+
+    def test_privacy(self):
+        """Raw messages and paths must never be embedded in the portable result."""
+        row = {
+            "exit": 1,
+            "output": {"message": "private sentinel"},
+            "stderr": "local text",
+            "tokens": 25,
+        }
+        result = public_results({"case": row})
+        self.assertEqual(set(result["case"]), {"exit", "tokens", "sha256"})
+        self.assertNotIn("private", json.dumps(result))
+        for value in (
+            "/home/example/a",
+            "/Users/example/b",
+            r"C:\Users\example\x",
+            "file:///local",
+            "https://example.org/file?secret=x",
+            "https://name:password@example.org",
+        ):
+            with self.assertRaises(ValueError):
+                portable(json.dumps(value))
+        portable(json.dumps(TOOLS))
+
+    def test_replay_does_not_replace_baselines(self):
+        """The review file is create-only and lockfiles are mandatory when applicable."""
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            path = folder / "snapshot.json"
+            save(path, {"lane": "linux", "locks": {}})
+            with self.assertRaises(FileExistsError):
+                save(path, {})
+            with self.assertRaises(ValueError):
+                load(folder, "linux")
+
+    def test_normalization(self):
+        """Keep line numbers, source IDs and messages while removing volatile values."""
+        work = Path("scratch") / "probe"
+        row = {
+            "file": str(work) + "/a.ts",
+            "line": 42,
+            "duration_s": 1.2,
+            "msg": "41 != 42",
+        }
+        self.assertEqual(
+            normalized(row, work),
+            {"file": "<work>/a.ts", "line": 42, "duration_s": 0, "msg": "41 != 42"},
+        )
+
+    def test_publication_is_gated(self):
+        """The publish job cannot proceed on a build alone or merge arbitrary evidence."""
+        release = (
+            Path(__file__).resolve().parents[2] / ".github/workflows/release.yml"
+        ).read_text()
+        self.assertIn("needs: [build, compatibility]", release)
+        self.assertIn("uses: ./.github/workflows/compat.yml", release)
+        self.assertIn("pattern: shk-*", release)
+
+    @unittest.skipIf(os.name == "nt", "npm provisioning runs on Linux")
+    def test_select_npm(self):
+        """Both distributions can claim pyright, so check the declared binary under each owner."""
+        from release_tools import select_npm
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for name in ("pyright", "basedpyright"):
+                pkg = root / "node_modules" / name
+                pkg.mkdir(parents=True)
+                (pkg / "index.js").write_text(name)
+                (pkg / "package.json").write_text(
+                    json.dumps(
+                        {
+                            "name": name,
+                            "version": "1.0.0",
+                            "bin": {"pyright": "index.js", name: "index.js"},
+                        }
+                    )
+                )
+            selected = select_npm(
+                root,
+                {name: {"version": "1.0.0"} for name in ("pyright", "basedpyright")},
+            )
+            for name in ("pyright", "basedpyright"):
+                self.assertEqual((selected / name).read_text(), name)
+
+    def test_prepare_verify_and_locked_replay(self):
+        """Exercise all gate phases with isolated workspaces and check that drift fails before installation."""
+        import argparse
+
+        import release_gate as gate
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            args = argparse.Namespace(
+                lane="windows",
+                mode="prepare",
+                previous_baselines=root / "prior",
+                previous="old",
+                shk="new",
+                bootstrap=True,
+            )
+            data = {"go": {"version": "1.27.0", "sha256": "abc"}}
+            accepted = {
+                "pass": {"exit": 0, "tokens": 1, "output": "OK", "stderr": ""},
+                "fail": {"exit": 2, "tokens": 2, "output": "oops", "stderr": ""},
+            }
+            with (
+                patch.object(gate, "WORK", root),
+                patch.object(gate, "BASE", root / "review"),
+                patch.object(gate.sys, "platform", "win32"),
+                patch.object(gate, "scenarios", return_value=[{"tool": "go"}]),
+                patch.object(gate, "resolve", return_value=data) as resolver,
+                patch.object(gate, "provision", return_value=({}, {})) as installer,
+                patch.object(gate, "suite", return_value=(accepted, {})) as runner,
+            ):
+                gate.execute(args)
+                args.mode = "verify"
+                args.previous_baselines = root / "review"
+                args.bootstrap = False
+                runner.reset_mock()
+                gate.execute(args)
+                self.assertEqual(runner.call_count, 4)
+                args.mode = "replay"
+                args.previous = None
+                resolver.reset_mock()
+                gate.execute(args)
+                resolver.assert_not_called()
+                args.mode = "verify"
+                args.previous = "old"
+                installer.reset_mock()
+                resolver.return_value = {"go": {"version": "1.27.1"}}
+                with self.assertRaisesRegex(ValueError, "Upstream drift"):
+                    gate.execute(args)
+                installer.assert_not_called()

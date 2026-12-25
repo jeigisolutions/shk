@@ -1,0 +1,1419 @@
+{
+  "fixtures": {
+    "rust": {
+      "files": {
+        "Cargo.toml": "[package]\nname=\"probe\"\nversion=\"0.1.0\"\nedition=\"2021\"\nlicense=\"MIT\"\n",
+        "src/lib.rs": "pub fn amount() -> u32 {\n    42\n}\n"
+      }
+    },
+    "rust-test": {
+      "files": {
+        "Cargo.toml": "[package]\nname=\"probe\"\nversion=\"0.1.0\"\nedition=\"2021\"\nlicense=\"MIT\"\n",
+        "src/lib.rs": "#[test]\nfn price() { assert_eq!(42,42); }\n"
+      }
+    },
+    "deny": {
+      "files": {
+        "Cargo.toml": "[package]\nname=\"probe\"\nversion=\"0.1.0\"\nedition=\"2021\"\nlicense=\"MIT\"\n",
+        "src/lib.rs": "pub fn amount() -> u32 {\n    42\n}\n",
+        "deny.toml": "[licenses]\nallow=[\"MIT\"]\n"
+      }
+    },
+    "go": {
+      "files": {
+        "go.mod": "module example.org/probe\n\ngo 1.24\n",
+        "price.go": "package probe\nfunc Price() int { return 42 }\n",
+        "price_test.go": "package probe\nimport \"testing\"\nfunc TestPrice(t *testing.T) { if Price()!=42 { t.Fatal(\"wrong price\") } }\n"
+      }
+    },
+    "git": {
+      "files": {
+        "a.txt": "one\n"
+      },
+      "setup": [
+        [
+          "git",
+          "init",
+          "-q",
+          "-b",
+          "main"
+        ],
+        [
+          "git",
+          "add",
+          "a.txt"
+        ],
+        [
+          "git",
+          "commit",
+          "-qm",
+          "initial"
+        ]
+      ]
+    },
+    "python": {
+      "files": {
+        "price.py": "def price() -> int:\n    return 42\n",
+        "test_price.py": "def test_price():\n    assert 42 == 42\n"
+      }
+    },
+    "ts": {
+      "files": {
+        "tsconfig.json": "{\"compilerOptions\":{\"strict\":true,\"target\":\"ES2022\",\"skipLibCheck\":true},\"files\":[\"price.ts\"]}",
+        "price.ts": "export const price: number = 42;\n"
+      }
+    },
+    "js": {
+      "files": {
+        "package.json": "{\"name\":\"probe\",\"private\":true}",
+        "price.js": "export const price = 42;\n",
+        "eslint.config.mjs": "export default [{rules:{'no-undef':'error'}}];\n"
+      }
+    },
+    "jest": {
+      "files": {
+        "package.json": "{\"name\":\"probe\",\"private\":true}",
+        "example.test.js": "test('price', () => { if (42 !== 42) throw new Error('wrong price'); });\n"
+      }
+    },
+    "vitest": {
+      "files": {
+        "package.json": "{\"name\":\"probe\",\"private\":true}",
+        "example.test.js": "import { test, expect } from 'vitest';\ntest('price', () => { if (42 !== 42) throw new Error('wrong price'); });\n"
+      }
+    },
+    "node": {
+      "files": {
+        "package.json": "{\"name\":\"probe\",\"private\":true}",
+        "example.test.js": "const { test } = require('node:test');\ntest('price', () => { if (42 !== 42) throw new Error('wrong price'); });\n"
+      }
+    },
+    "tf": {
+      "files": {
+        "main.tf": "resource \"terraform_data\" \"price\" { input = 42 }\n"
+      }
+    },
+    "ansible": {
+      "files": {
+        "probe.yml": "- hosts: localhost\n  connection: local\n  gather_facts: false\n  tasks:\n    - name: price\n      assert:\n        that: ['42 == 42']\n        fail_msg: wrong price\n"
+      }
+    },
+    "docker": {
+      "files": {
+        "Dockerfile": "FROM scratch\nCOPY value /value\n",
+        "value": "42",
+        "compose.yaml": "services:\n  probe:\n    build: .\n"
+      }
+    },
+    "swift": {
+      "files": {
+        "Package.swift": "// swift-tools-version: 5.9\nimport PackageDescription\nlet package = Package(name: \"Probe\", products: [.library(name: \"Probe\", targets: [\"Probe\"])], targets: [.target(name: \"Probe\"), .testTarget(name: \"ProbeTests\", dependencies: [\"Probe\"])])\n",
+        "Sources/Probe/Price.swift": "public let price: Int = 42\n",
+        "Tests/ProbeTests/PriceTests.swift": "import XCTest\nimport Probe\nfinal class PriceTests: XCTestCase { func testPrice() { XCTAssertEqual(price, 42) } }\n"
+      }
+    },
+    "api": {
+      "files": {}
+    }
+  },
+  "cases": [
+    {
+      "id": "cargo-check",
+      "tool": "cargo",
+      "fixture": "rust",
+      "cmd": [
+        "cargo",
+        "check"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "src/lib.rs",
+          "mismatched types"
+        ],
+        "files": {
+          "src/lib.rs": "pub fn amount() -> u32 { \"oops\" }\n"
+        }
+      }
+    },
+    {
+      "id": "cargo-build",
+      "tool": "cargo",
+      "fixture": "rust",
+      "cmd": [
+        "cargo",
+        "build"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "src/lib.rs",
+          "mismatched types"
+        ],
+        "files": {
+          "src/lib.rs": "pub fn amount() -> u32 { \"oops\" }\n"
+        }
+      }
+    },
+    {
+      "id": "cargo-doc",
+      "tool": "cargo",
+      "fixture": "rust",
+      "cmd": [
+        "cargo",
+        "doc"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "files": {
+          "src/lib.rs": "pub fn incomplete(\n"
+        },
+        "contains": [
+          "src/lib.rs",
+          "unclosed delimiter"
+        ]
+      }
+    },
+    {
+      "id": "cargo-clippy",
+      "tool": "cargo",
+      "fixture": "rust",
+      "cmd": [
+        "cargo",
+        "clippy"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "src/lib.rs",
+          "mismatched types"
+        ],
+        "files": {
+          "src/lib.rs": "pub fn amount() -> u32 { \"oops\" }\n"
+        }
+      }
+    },
+    {
+      "id": "cargo-fmt",
+      "tool": "cargo",
+      "fixture": "rust",
+      "cmd": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "pass": {
+        "shape": "silent"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "src/lib.rs"
+        ],
+        "files": {
+          "src/lib.rs": "pub fn amount()->u32{42}\n"
+        }
+      }
+    },
+    {
+      "id": "cargo-test",
+      "tool": "cargo",
+      "fixture": "rust-test",
+      "cmd": [
+        "cargo",
+        "test"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price"
+        ],
+        "files": {
+          "src/lib.rs": "#[test]\nfn price() { assert_eq!(42,41); }\n"
+        }
+      }
+    },
+    {
+      "id": "cargo-nextest",
+      "tool": "cargo-nextest",
+      "fixture": "rust-test",
+      "cmd": [
+        "cargo",
+        "nextest",
+        "run"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price"
+        ],
+        "files": {
+          "src/lib.rs": "#[test]\nfn price() { assert_eq!(42,41); }\n"
+        }
+      }
+    },
+    {
+      "id": "cargo-deny",
+      "tool": "cargo-deny",
+      "fixture": "deny",
+      "cmd": [
+        "cargo",
+        "deny",
+        "check",
+        "licenses"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "rejected",
+          "license"
+        ],
+        "files": {
+          "deny.toml": "[licenses]\nallow=[\"Apache-2.0\"]\n"
+        }
+      }
+    },
+    {
+      "id": "go-test",
+      "tool": "go",
+      "fixture": "go",
+      "cmd": [
+        "go",
+        "test",
+        "-count=1",
+        "./..."
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "TestPrice",
+          "wrong price"
+        ],
+        "files": {
+          "price.go": "package probe\nfunc Price() int { return 41 }\n"
+        }
+      }
+    },
+    {
+      "id": "go-build",
+      "tool": "go",
+      "fixture": "go",
+      "cmd": [
+        "go",
+        "build",
+        "./..."
+      ],
+      "pass": {
+        "shape": "silent"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price.go",
+          "cannot use"
+        ],
+        "files": {
+          "price.go": "package probe\nfunc Price() int { return \"oops\" }\n"
+        }
+      }
+    },
+    {
+      "id": "git-status",
+      "tool": "git",
+      "fixture": "git",
+      "cmd": [
+        "git",
+        "status"
+      ],
+      "pass": {
+        "shape": "json",
+        "contains": [
+          "main"
+        ]
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "other.txt"
+        ],
+        "files": {
+          "other.txt": "x"
+        }
+      },
+      "failExit": 0
+    },
+    {
+      "id": "git-log",
+      "tool": "git",
+      "fixture": "git",
+      "cmd": [
+        "git",
+        "log",
+        "-n",
+        "1"
+      ],
+      "pass": {
+        "shape": "json",
+        "contains": [
+          "initial"
+        ]
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing-revision"
+        ]
+      },
+      "failCmd": [
+        "git",
+        "log",
+        "missing-revision"
+      ]
+    },
+    {
+      "id": "git-merge",
+      "tool": "git",
+      "fixture": "git",
+      "cmd": [
+        "git",
+        "merge",
+        "HEAD"
+      ],
+      "pass": {
+        "shape": "json"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing-branch"
+        ]
+      },
+      "failCmd": [
+        "git",
+        "merge",
+        "missing-branch"
+      ]
+    },
+    {
+      "id": "pytest",
+      "tool": "pytest",
+      "fixture": "python",
+      "cmd": [
+        "pytest",
+        "-q",
+        "test_price.py"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "test_price",
+          "42",
+          "41"
+        ],
+        "files": {
+          "test_price.py": "def test_price():\n    assert 42 == 41\n"
+        }
+      }
+    },
+    {
+      "id": "ruff",
+      "tool": "ruff",
+      "fixture": "python",
+      "cmd": [
+        "ruff",
+        "check",
+        "price.py"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "F401",
+          "price.py"
+        ],
+        "files": {
+          "price.py": "import os\n"
+        }
+      }
+    },
+    {
+      "id": "pyright",
+      "tool": "pyright",
+      "fixture": "python",
+      "cmd": [
+        "pyright",
+        "price.py"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price.py",
+          "int"
+        ],
+        "files": {
+          "price.py": "def price() -> int:\n    return \"bad\"\n"
+        }
+      }
+    },
+    {
+      "id": "basedpyright",
+      "tool": "basedpyright",
+      "fixture": "python",
+      "cmd": [
+        "basedpyright",
+        "price.py"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price.py",
+          "int"
+        ],
+        "files": {
+          "price.py": "def price() -> int:\n    return \"bad\"\n"
+        }
+      }
+    },
+    {
+      "id": "tsc",
+      "tool": "tsc",
+      "fixture": "ts",
+      "cmd": [
+        "tsc",
+        "--noEmit"
+      ],
+      "pass": {
+        "shape": "silent"
+      },
+      "fail": {
+        "shape": "native",
+        "files": {
+          "price.ts": "export const x: number = \"oops\";\n"
+        }
+      }
+    },
+    {
+      "id": "tsc-multiline",
+      "tool": "tsc",
+      "fixture": "ts",
+      "cmd": [
+        "tsc",
+        "--noEmit"
+      ],
+      "pass": {
+        "shape": "silent"
+      },
+      "fail": {
+        "shape": "native",
+        "files": {
+          "price.ts": "type Invoice = { item: { price: number } };\nconst input = { item: { price: \"42\" } };\nexport const invoice: Invoice = input;\n"
+        }
+      }
+    },
+    {
+      "id": "tsc-repeated",
+      "tool": "tsc",
+      "fixture": "ts",
+      "cmd": [
+        "tsc",
+        "--noEmit"
+      ],
+      "pass": {
+        "shape": "silent"
+      },
+      "fail": {
+        "shape": "json",
+        "equals": {
+          "errors.0.code": "TS2322",
+          "errors.0.locations": {
+            "price.ts": [
+              [
+                1,
+                14
+              ],
+              [
+                2,
+                14
+              ],
+              [
+                3,
+                14
+              ],
+              [
+                4,
+                14
+              ],
+              [
+                5,
+                14
+              ],
+              [
+                6,
+                14
+              ],
+              [
+                7,
+                14
+              ],
+              [
+                8,
+                14
+              ]
+            ]
+          }
+        },
+        "contains": [
+          "string",
+          "number"
+        ],
+        "files": {
+          "price.ts": "export const x0: number = \"oops\";\nexport const x1: number = \"oops\";\nexport const x2: number = \"oops\";\nexport const x3: number = \"oops\";\nexport const x4: number = \"oops\";\nexport const x5: number = \"oops\";\nexport const x6: number = \"oops\";\nexport const x7: number = \"oops\";\n"
+        }
+      }
+    },
+    {
+      "id": "eslint",
+      "tool": "eslint",
+      "fixture": "js",
+      "cmd": [
+        "eslint",
+        "price.js"
+      ],
+      "pass": {
+        "shape": "silent"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "no-undef",
+          "price.js"
+        ],
+        "files": {
+          "price.js": "missing();\n"
+        }
+      }
+    },
+    {
+      "id": "biome-lint",
+      "tool": "biome",
+      "fixture": "js",
+      "cmd": [
+        "biome",
+        "lint",
+        "price.js"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price.js"
+        ],
+        "files": {
+          "price.js": "export const price = ;\n"
+        }
+      }
+    },
+    {
+      "id": "biome-check",
+      "tool": "biome",
+      "fixture": "js",
+      "cmd": [
+        "biome",
+        "check",
+        "price.js"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price.js"
+        ],
+        "files": {
+          "price.js": "export const price = ;\n"
+        }
+      }
+    },
+    {
+      "id": "jest",
+      "tool": "jest",
+      "fixture": "jest",
+      "cmd": [
+        "jest",
+        "--runInBand"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price",
+          "wrong price"
+        ],
+        "files": {
+          "example.test.js": "test('price', () => { if (42 !== 41) throw new Error('wrong price'); });\n"
+        }
+      }
+    },
+    {
+      "id": "vitest",
+      "tool": "vitest",
+      "fixture": "vitest",
+      "cmd": [
+        "vitest",
+        "run"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price",
+          "wrong price"
+        ],
+        "files": {
+          "example.test.js": "import { test, expect } from 'vitest';\ntest('price', () => { if (42 !== 41) throw new Error('wrong price'); });\n"
+        }
+      }
+    },
+    {
+      "id": "node",
+      "tool": "node",
+      "fixture": "node",
+      "cmd": [
+        "node",
+        "--test",
+        "example.test.js"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price",
+          "wrong price"
+        ],
+        "files": {
+          "example.test.js": "const { test } = require('node:test');\ntest('price', () => { if (42 !== 41) throw new Error('wrong price'); });\n"
+        }
+      }
+    },
+    {
+      "id": "terraform-validate",
+      "tool": "terraform",
+      "fixture": "tf",
+      "cmd": [
+        "terraform",
+        "validate"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "bad.tf": "output \"bad\" { value = terraform_data.missing.output }\n"
+        }
+      },
+      "setup": [
+        [
+          "terraform",
+          "init",
+          "-no-color",
+          "-input=false"
+        ]
+      ]
+    },
+    {
+      "id": "terraform-plan",
+      "tool": "terraform",
+      "fixture": "tf",
+      "cmd": [
+        "terraform",
+        "plan"
+      ],
+      "pass": {
+        "shape": "json",
+        "contains": [
+          "terraform_data.price"
+        ]
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "bad.tf": "output \"bad\" { value = terraform_data.missing.output }\n"
+        }
+      },
+      "setup": [
+        [
+          "terraform",
+          "init",
+          "-no-color",
+          "-input=false"
+        ]
+      ]
+    },
+    {
+      "id": "terraform-apply",
+      "tool": "terraform",
+      "fixture": "tf",
+      "cmd": [
+        "terraform",
+        "apply",
+        "-auto-approve"
+      ],
+      "pass": {
+        "shape": "json",
+        "contains": [
+          "terraform_data.price"
+        ]
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "bad.tf": "output \"bad\" { value = terraform_data.missing.output }\n"
+        }
+      },
+      "setup": [
+        [
+          "terraform",
+          "init",
+          "-no-color",
+          "-input=false"
+        ]
+      ]
+    },
+    {
+      "id": "tofu-validate",
+      "tool": "tofu",
+      "fixture": "tf",
+      "cmd": [
+        "tofu",
+        "validate"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "bad.tf": "output \"bad\" { value = terraform_data.missing.output }\n"
+        }
+      },
+      "setup": [
+        [
+          "tofu",
+          "init",
+          "-no-color",
+          "-input=false"
+        ]
+      ]
+    },
+    {
+      "id": "tofu-plan",
+      "tool": "tofu",
+      "fixture": "tf",
+      "cmd": [
+        "tofu",
+        "plan"
+      ],
+      "pass": {
+        "shape": "json",
+        "contains": [
+          "terraform_data.price"
+        ]
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "bad.tf": "output \"bad\" { value = terraform_data.missing.output }\n"
+        }
+      },
+      "setup": [
+        [
+          "tofu",
+          "init",
+          "-no-color",
+          "-input=false"
+        ]
+      ]
+    },
+    {
+      "id": "tofu-apply",
+      "tool": "tofu",
+      "fixture": "tf",
+      "cmd": [
+        "tofu",
+        "apply",
+        "-auto-approve"
+      ],
+      "pass": {
+        "shape": "json",
+        "contains": [
+          "terraform_data.price"
+        ]
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "bad.tf": "output \"bad\" { value = terraform_data.missing.output }\n"
+        }
+      },
+      "setup": [
+        [
+          "tofu",
+          "init",
+          "-no-color",
+          "-input=false"
+        ]
+      ]
+    },
+    {
+      "id": "ansible",
+      "tool": "ansible-playbook",
+      "fixture": "ansible",
+      "cmd": [
+        "ansible-playbook",
+        "-i",
+        "localhost,",
+        "probe.yml"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "totals.hosts": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "wrong price"
+        ],
+        "files": {
+          "probe.yml": "- hosts: localhost\n  connection: local\n  gather_facts: false\n  tasks:\n    - name: price\n      assert:\n        that: ['42 == 41']\n        fail_msg: wrong price\n"
+        }
+      },
+      "also": [
+        "ansible-core"
+      ]
+    },
+    {
+      "id": "docker",
+      "tool": "docker",
+      "fixture": "docker",
+      "cmd": [
+        "docker",
+        "build",
+        "--no-cache",
+        "."
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "status": "pass"
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "equals": {
+          "status": "fail"
+        },
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "Dockerfile": "FROM scratch\nCOPY missing /value\n"
+        }
+      }
+    },
+    {
+      "id": "docker-buildx",
+      "tool": "docker-buildx",
+      "fixture": "docker",
+      "cmd": [
+        "docker",
+        "buildx",
+        "build",
+        "--no-cache",
+        "."
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "status": "pass"
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "equals": {
+          "status": "fail"
+        },
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "Dockerfile": "FROM scratch\nCOPY missing /value\n"
+        }
+      }
+    },
+    {
+      "id": "docker-compose",
+      "tool": "docker-compose",
+      "fixture": "docker",
+      "cmd": [
+        "docker",
+        "compose",
+        "build",
+        "--no-cache"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "status": "pass"
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "equals": {
+          "status": "fail"
+        },
+        "contains": [
+          "missing"
+        ],
+        "files": {
+          "Dockerfile": "FROM scratch\nCOPY missing /value\n"
+        }
+      }
+    },
+    {
+      "id": "swift-build",
+      "tool": "swift",
+      "fixture": "swift",
+      "cmd": [
+        "swift",
+        "build"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "Price.swift"
+        ],
+        "files": {
+          "Sources/Probe/Price.swift": "public let price: Int = \"oops\"\n"
+        }
+      }
+    },
+    {
+      "id": "swift-test",
+      "tool": "swift",
+      "fixture": "swift",
+      "cmd": [
+        "swift",
+        "test"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "testPrice"
+        ],
+        "files": {
+          "Sources/Probe/Price.swift": "public let price: Int = 41\n"
+        }
+      }
+    },
+    {
+      "id": "xcodebuild-build",
+      "tool": "xcodebuild",
+      "fixture": "swift",
+      "cmd": [
+        "xcodebuild",
+        "-scheme",
+        "Probe",
+        "-destination",
+        "platform=macOS",
+        "-derivedDataPath",
+        ".derived",
+        "-disableAutomaticPackageResolution",
+        "CODE_SIGNING_ALLOWED=NO",
+        "-skipPackageUpdates",
+        "build"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "Price.swift"
+        ],
+        "files": {
+          "Sources/Probe/Price.swift": "public let price: Int = \"oops\"\n"
+        }
+      }
+    },
+    {
+      "id": "xcodebuild-test",
+      "tool": "xcodebuild",
+      "fixture": "swift",
+      "cmd": [
+        "xcodebuild",
+        "-scheme",
+        "Probe",
+        "-destination",
+        "platform=macOS",
+        "-derivedDataPath",
+        ".derived",
+        "-disableAutomaticPackageResolution",
+        "CODE_SIGNING_ALLOWED=NO",
+        "-skipPackageUpdates",
+        "test"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "testPrice"
+        ],
+        "files": {
+          "Sources/Probe/Price.swift": "public let price: Int = 41\n"
+        }
+      }
+    },
+    {
+      "id": "gh-run",
+      "tool": "gh",
+      "fixture": "api",
+      "cmd": [
+        "gh",
+        "run",
+        "view",
+        "1",
+        "-R",
+        "sample/project"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "id": 1,
+          "state": "success"
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ]
+      },
+      "failCmd": [
+        "gh",
+        "run",
+        "view",
+        "2",
+        "-R",
+        "sample/project"
+      ],
+      "api": "gh"
+    },
+    {
+      "id": "gh-pr",
+      "tool": "gh",
+      "fixture": "api",
+      "cmd": [
+        "gh",
+        "pr",
+        "checks",
+        "1",
+        "-R",
+        "sample/project"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "total": 1,
+          "passed": 1
+        }
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ]
+      },
+      "failCmd": [
+        "gh",
+        "pr",
+        "checks",
+        "2",
+        "-R",
+        "sample/project"
+      ],
+      "api": "gh"
+    },
+    {
+      "id": "kubectl",
+      "tool": "kubectl",
+      "fixture": "api",
+      "cmd": [
+        "kubectl",
+        "get",
+        "pods"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "count": 1
+        },
+        "contains": [
+          "price"
+        ]
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ]
+      },
+      "failCmd": [
+        "kubectl",
+        "get",
+        "pod",
+        "missing"
+      ],
+      "api": "kubectl"
+    },
+    {
+      "id": "cargo-warning",
+      "tool": "cargo",
+      "fixture": "rust",
+      "cmd": [
+        "cargo",
+        "check"
+      ],
+      "pass": {
+        "shape": "ok"
+      },
+      "fail": {
+        "shape": "json",
+        "files": {
+          "src/lib.rs": "fn unused() {}\n"
+        },
+        "contains": [
+          "unused",
+          "src/lib.rs"
+        ]
+      },
+      "failExit": 0
+    },
+    {
+      "id": "tsc-native",
+      "tool": "tsc",
+      "fixture": "ts",
+      "cmd": [
+        "tsc",
+        "--noEmit",
+        "--pretty",
+        "false"
+      ],
+      "pass": {
+        "shape": "silent"
+      },
+      "fail": {
+        "shape": "native",
+        "files": {
+          "price.ts": "export const x0: number = \"oops\";\nexport const x1: number = \"oops\";\nexport const x2: number = \"oops\";\nexport const x3: number = \"oops\";\nexport const x4: number = \"oops\";\nexport const x5: number = \"oops\";\nexport const x6: number = \"oops\";\nexport const x7: number = \"oops\";\n"
+        }
+      }
+    },
+    {
+      "id": "go-stdlib",
+      "tool": "go",
+      "fixture": "go",
+      "cmd": [
+        "go",
+        "test",
+        "-v",
+        "-count=1",
+        "encoding/json"
+      ],
+      "pass": {
+        "shape": "json",
+        "contains": [
+          "passed"
+        ]
+      },
+      "failCmd": [
+        "go",
+        "test",
+        "-count=1",
+        "./..."
+      ],
+      "fail": {
+        "shape": "json",
+        "files": {
+          "price.go": "package probe\nfunc Price() int { return 41 }\n"
+        },
+        "contains": [
+          "TestPrice"
+        ]
+      }
+    },
+    {
+      "id": "kubectl-apply",
+      "api": "kubectl",
+      "tool": "kubectl",
+      "fixture": "api",
+      "cmd": [
+        "kubectl",
+        "apply",
+        "--validate=false",
+        "--dry-run=client",
+        "-f",
+        "pod.json"
+      ],
+      "pass": {
+        "shape": "json",
+        "files": {
+          "pod.json": "{\"kind\":\"Pod\",\"apiVersion\":\"v1\",\"metadata\":{\"name\":\"price\"},\"spec\":{\"containers\":[{\"name\":\"price\",\"image\":\"local\"}]}}"
+        },
+        "contains": [
+          "price"
+        ]
+      },
+      "fail": {
+        "shape": "json",
+        "files": {
+          "pod.json": "invalid: ["
+        },
+        "contains": [
+          "error"
+        ]
+      }
+    },
+    {
+      "id": "kubectl-rollout",
+      "api": "kubectl",
+      "tool": "kubectl",
+      "fixture": "api",
+      "cmd": [
+        "kubectl",
+        "rollout",
+        "status",
+        "deployment/price",
+        "--watch=false"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "status": "pass"
+        }
+      },
+      "failCmd": [
+        "kubectl",
+        "rollout",
+        "status",
+        "deployment/missing",
+        "--watch=false"
+      ],
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "missing"
+        ]
+      }
+    }
+  ]
+}

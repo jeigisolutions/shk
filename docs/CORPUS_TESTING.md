@@ -6,7 +6,9 @@
 cargo test
 ```
 
-## Live CLI compatibility tests (with tool updates & version ledger)
+## Local compatibility checks
+
+These checks use installed tools and can skip missing binaries. The [release gate](RELEASE.md) requires every registered tool.
 
 ```bash
 # Run pass + fail checks against installed binaries

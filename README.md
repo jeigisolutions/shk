@@ -146,6 +146,7 @@ shk xcodebuild -scheme App build
 - [Benchmarks](docs/BENCHMARKS.md) — compare token counts and inspect the commands, revisions and sample outputs.
 - [Corpus testing](docs/CORPUS_TESTING.md) — run compatibility checks against installed tools and public repositories.
 - [Process listings](docs/PS_HABIT_RULE.md) and [code searches](docs/RG_HABIT_RULE.md) — narrow `ps` and `rg` queries at the source.
+- [Release checks](docs/RELEASE.md) — verify current tool versions and replay approved baselines.
 - [Contributor guide](AGENTS.md) — decide when to add an adapter and how to verify it.
 
 ---

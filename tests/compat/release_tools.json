@@ -1,0 +1,336 @@
+{
+  "cargo": {
+    "kind": "rust",
+    "source": "https://static.rust-lang.org/dist/channel-rust-stable.toml",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "cargo",
+      "--version"
+    ],
+    "components": [
+      "clippy",
+      "rustfmt"
+    ],
+    "probe": [
+      [
+        "cargo",
+        "clippy",
+        "--version"
+      ],
+      [
+        "cargo",
+        "fmt",
+        "--version"
+      ]
+    ]
+  },
+  "cargo-nextest": {
+    "kind": "github",
+    "source": "https://api.github.com/repos/nextest-rs/nextest/releases/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "cargo-nextest",
+      "--version"
+    ],
+    "asset": "cargo-nextest-{v}-x86_64-unknown-linux-gnu.tar.gz"
+  },
+  "cargo-deny": {
+    "kind": "github",
+    "source": "https://api.github.com/repos/EmbarkStudios/cargo-deny/releases/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "cargo-deny",
+      "--version"
+    ],
+    "asset": "cargo-deny-{v}-x86_64-unknown-linux-musl.tar.gz"
+  },
+  "git": {
+    "kind": "index",
+    "source": "https://www.kernel.org/pub/software/scm/git/",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "git",
+      "--version"
+    ],
+    "match": "href=\"git-([0-9]+\\.[0-9]+\\.[0-9]+)\\.tar\\.xz\"",
+    "url": "https://www.kernel.org/pub/software/scm/git/git-{v}.tar.xz",
+    "build": "git"
+  },
+  "go": {
+    "kind": "go",
+    "source": "https://go.dev/dl/?mode=json",
+    "lanes": [
+      "linux",
+      "windows"
+    ],
+    "version": [
+      "go",
+      "version"
+    ]
+  },
+  "node": {
+    "kind": "node",
+    "source": "https://nodejs.org/dist/index.json",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "node",
+      "--version"
+    ],
+    "url": "https://nodejs.org/dist/v{v}/node-v{v}-linux-x64.tar.xz"
+  },
+  "pytest": {
+    "kind": "pypi",
+    "source": "https://pypi.org/pypi/pytest/json",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "pytest",
+      "--version"
+    ],
+    "package": "pytest"
+  },
+  "ruff": {
+    "kind": "pypi",
+    "source": "https://pypi.org/pypi/ruff/json",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "ruff",
+      "--version"
+    ],
+    "package": "ruff"
+  },
+  "ansible-playbook": {
+    "kind": "pypi",
+    "source": "https://pypi.org/pypi/ansible/json",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "ansible-playbook",
+      "--version"
+    ],
+    "package": "ansible"
+  },
+  "ansible-core": {
+    "kind": "pypi",
+    "source": "https://pypi.org/pypi/ansible-core/json",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "ansible",
+      "--version"
+    ],
+    "package": "ansible-core"
+  },
+  "biome": {
+    "kind": "npm",
+    "source": "https://registry.npmjs.org/@biomejs%2fbiome/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "biome",
+      "--version"
+    ],
+    "package": "@biomejs/biome"
+  },
+  "tsc": {
+    "kind": "npm",
+    "source": "https://registry.npmjs.org/typescript/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "tsc",
+      "--version"
+    ],
+    "package": "typescript"
+  },
+  "eslint": {
+    "kind": "npm",
+    "source": "https://registry.npmjs.org/eslint/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "eslint",
+      "--version"
+    ],
+    "package": "eslint"
+  },
+  "jest": {
+    "kind": "npm",
+    "source": "https://registry.npmjs.org/jest/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "jest",
+      "--version"
+    ],
+    "package": "jest"
+  },
+  "vitest": {
+    "kind": "npm",
+    "source": "https://registry.npmjs.org/vitest/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "vitest",
+      "--version"
+    ],
+    "package": "vitest"
+  },
+  "pyright": {
+    "kind": "npm",
+    "source": "https://registry.npmjs.org/pyright/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "pyright",
+      "--version"
+    ],
+    "package": "pyright"
+  },
+  "basedpyright": {
+    "kind": "npm",
+    "source": "https://registry.npmjs.org/basedpyright/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "basedpyright",
+      "--version"
+    ],
+    "package": "basedpyright"
+  },
+  "gh": {
+    "kind": "github",
+    "source": "https://api.github.com/repos/cli/cli/releases/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "gh",
+      "--version"
+    ],
+    "asset": "gh_{v}_linux_amd64.tar.gz"
+  },
+  "kubectl": {
+    "kind": "text",
+    "source": "https://dl.k8s.io/release/stable.txt",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "kubectl",
+      "version",
+      "--client"
+    ],
+    "url": "https://dl.k8s.io/release/v{v}/bin/linux/amd64/kubectl"
+  },
+  "terraform": {
+    "kind": "hashicorp",
+    "source": "https://checkpoint-api.hashicorp.com/v1/check/terraform",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "terraform",
+      "--version"
+    ],
+    "url": "https://releases.hashicorp.com/terraform/{v}/terraform_{v}_linux_amd64.zip"
+  },
+  "tofu": {
+    "kind": "github",
+    "source": "https://api.github.com/repos/opentofu/opentofu/releases/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "tofu",
+      "--version"
+    ],
+    "asset": "tofu_{v}_linux_amd64.zip"
+  },
+  "docker": {
+    "kind": "index",
+    "source": "https://download.docker.com/linux/static/stable/x86_64/",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "docker",
+      "--version"
+    ],
+    "match": "href=\"docker-([0-9]+\\.[0-9]+\\.[0-9]+)\\.tgz\"",
+    "url": "https://download.docker.com/linux/static/stable/x86_64/docker-{v}.tgz"
+  },
+  "docker-buildx": {
+    "kind": "github",
+    "source": "https://api.github.com/repos/docker/buildx/releases/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "docker",
+      "buildx",
+      "version"
+    ],
+    "asset": "buildx-v{v}.linux-amd64",
+    "plugin": true
+  },
+  "docker-compose": {
+    "kind": "github",
+    "source": "https://api.github.com/repos/docker/compose/releases/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "docker",
+      "compose",
+      "version"
+    ],
+    "asset": "docker-compose-linux-x86_64",
+    "plugin": true
+  },
+  "xcodebuild": {
+    "kind": "apple",
+    "source": "https://developer.apple.com/news/releases/rss/releases.rss",
+    "lanes": [
+      "macos"
+    ],
+    "version": [
+      "xcodebuild",
+      "-version"
+    ],
+    "match": "<title>Xcode ([0-9.]+) \\(([A-Za-z0-9]+)\\)</title>"
+  },
+  "swift": {
+    "kind": "swift",
+    "source": "https://www.swift.org/api/v1/install/releases.json",
+    "lanes": [
+      "macos"
+    ],
+    "version": [
+      "swift",
+      "--version"
+    ]
+  }
+}

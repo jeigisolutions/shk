@@ -29,6 +29,10 @@ Before implementing any new tool adapter:
   - Never report `"status":"pass"` or empty errors when the underlying command exits non-zero.
 - **Stay minimal**: keep dependencies tiny (`serde`, `serde_json`), omit empty/zero optional JSON fields, and group repetitive warnings by `(code, msg)` with count + sample locations while keeping errors explicit.
 
+## Release protocol
+
+Before tagging, follow [the release checks](docs/RELEASE.md). Register new tools in `tests/compat/release_tools.json` and add live scenarios in `tests/compat/release_cases.json`. Review the portable snapshots for every lane. Keep raw captures and host information out of Git and release assets.
+
 ## Verification & Release Checklist
 
 After any change:

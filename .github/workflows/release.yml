@@ -7,9 +7,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  compatibility:
+    uses: ./.github/workflows/compat.yml
+    permissions:
+      contents: read
+
   build:
     name: Build (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
@@ -64,12 +69,16 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: build
+    permissions:
+      contents: write
+    needs: [build, compatibility]
+    if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: shk-*
           merge-multiple: true
 
       - name: Generate checksums
@@ -79,5 +88,8 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: |
+            dist/shk-*.tar.gz
+            dist/shk-*.zip
+            dist/SHA256SUMS.txt
           generate_release_notes: true

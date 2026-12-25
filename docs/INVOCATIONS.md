@@ -9,7 +9,7 @@
 
 The [test matrix](../tests/compat/invocations.json) combines 50 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
-Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [compatibility runner](../tests/compat/run_compat.py).
+Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [release checks](RELEASE.md).
 
 ## Results by ecosystem
 
