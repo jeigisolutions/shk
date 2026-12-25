@@ -1,0 +1,76 @@
+{
+  "conditions": {
+    "encoding": "o200k_base",
+    "files": {
+      "release_cases.json": "4ad666369e6c98ffda1ab127f6583e83e8f17c1135d3dc004b16eee84acaed53",
+      "release_cases.py": "4649b7706928c8a5a90018c510644added5ea52fdb53f1dfd3d8c827b7387a73",
+      "release_gate.py": "07ac3bf8f183c47a9c00ccce6e330d2bbc9351959a540687ab7a424c4e4e81ce",
+      "release_gate.py.lock": "e02771908c6e4db19bc9caf2b076d329923d457a3030036d7c40aad1b5a7d970",
+      "release_services.py": "b918f000cea425303706db1e9084965f1d622a8d990ae69d08f4bfe40cea6cec",
+      "release_tools.json": "7cb20a50b2c4e0b00a0f5a78bf6fa85a94798a6d47b5db72b3b5a2de05fecdb7",
+      "release_tools.py": "5ec6b49f15f1f8db30d3b555e90fba1d7093860a2622fb0bc32b8c34ab68dcf9"
+    },
+    "locale": "en_US.UTF-8",
+    "python": "3.13.11",
+    "runner": "xcode-27",
+    "tiktoken": "0.14.0",
+    "timezone": "UTC",
+    "tool_inventory": "ab5f05518cd801dd2132a8e12bf3d85db1887ccbbc3778cc1a99917b36dbc1c0",
+    "uv": "0.9.24"
+  },
+  "lane": "macos",
+  "locks": {},
+  "results": {
+    "swift-build.fail": {
+      "exit": 1,
+      "sha256": "28e19cfdb961cf0efc15bc5e5455db9e1159a5818325cec9acb0f6b65d1f80cd",
+      "tokens": 55
+    },
+    "swift-build.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "swift-test.fail": {
+      "exit": 1,
+      "sha256": "e749698e1147ef88a5f8d858bb682fa7d5076977401349f1db5e544c39284439",
+      "tokens": 85
+    },
+    "swift-test.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "xcodebuild-build.fail": {
+      "exit": 65,
+      "sha256": "28e19cfdb961cf0efc15bc5e5455db9e1159a5818325cec9acb0f6b65d1f80cd",
+      "tokens": 55
+    },
+    "xcodebuild-build.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "xcodebuild-test.fail": {
+      "exit": 65,
+      "sha256": "e749698e1147ef88a5f8d858bb682fa7d5076977401349f1db5e544c39284439",
+      "tokens": 85
+    },
+    "xcodebuild-test.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    }
+  },
+  "tools": {
+    "swift": {
+      "source": "https://www.swift.org/api/v1/install/releases.json",
+      "version": "6.4.4"
+    },
+    "xcodebuild": {
+      "build": "27C47",
+      "source": "https://developer.apple.com/news/releases/rss/releases.rss",
+      "version": "27.3"
+    }
+  }
+}

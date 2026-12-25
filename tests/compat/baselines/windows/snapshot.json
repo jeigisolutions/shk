@@ -1,0 +1,63 @@
+{
+  "conditions": {
+    "encoding": "o200k_base",
+    "files": {
+      "release_cases.json": "1b1f938ce3a519f4105caa612558ddc2263f3945ba1dbd57ce7ee278d77a097d",
+      "release_cases.py": "279b9fa6b978aabfe082bd8d103d6d49534f7fb6edfe1407b415b9c80fce2e05",
+      "release_gate.py": "f31ceb9bbbec5cc12e55a2e9343b0045f86516ef7a75511dc0baa8457c4eb533",
+      "release_gate.py.lock": "97a7c8a4c6bb78f39df6aa6cc6f6964740984c52f6a70c931caf40407610c96b",
+      "release_services.py": "83d471ffa9af7f971a2c42592682be588bee9bbd38f3068b2146bed05caa990b",
+      "release_tools.json": "54512aeb8bdd9dbc27bc709506ee00eae75348c73cd108d3add6c6fe6f737702",
+      "release_tools.py": "92c08f60ab66549af62d3cae4bf62ca903be87aee9a8218beac73520ebf77298"
+    },
+    "locale": "C.UTF-8",
+    "python": "3.13.11",
+    "runner": "windows-2025",
+    "tiktoken": "0.14.0",
+    "timezone": "UTC",
+    "tool_inventory": "b245aeaf45ff9aae3172928067460342ae3a51cc6591289451716f4ac511ec47",
+    "uv": "0.9.24"
+  },
+  "lane": "windows",
+  "locks": {},
+  "results": {
+    "go-build.fail": {
+      "exit": 1,
+      "sha256": "aaa297511c6b85a4aa9633422d034414a3a47a940f0277b750a40a76c6e10dee",
+      "tokens": 48
+    },
+    "go-build.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "go-stdlib.fail": {
+      "exit": 1,
+      "sha256": "1277d3180b28b5fbeb436b25a67ff5d5a71e5b6d481c04c487dd1058ca1bea08",
+      "tokens": 45
+    },
+    "go-stdlib.pass": {
+      "exit": 0,
+      "sha256": "8b755cf567b1f693550bc697e4a492ba7aaad96723f0fce980e7f00704da1e6c",
+      "tokens": 10
+    },
+    "go-test.fail": {
+      "exit": 1,
+      "sha256": "1277d3180b28b5fbeb436b25a67ff5d5a71e5b6d481c04c487dd1058ca1bea08",
+      "tokens": 45
+    },
+    "go-test.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    }
+  },
+  "tools": {
+    "go": {
+      "sha256": "d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847",
+      "source": "https://go.dev/dl/?mode=json",
+      "url": "https://go.dev/dl/go1.27.5.windows-amd64.zip",
+      "version": "1.27.5"
+    }
+  }
+}

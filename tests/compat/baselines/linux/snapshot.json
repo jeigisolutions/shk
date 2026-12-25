@@ -1,0 +1,701 @@
+{
+  "conditions": {
+    "encoding": "o200k_base",
+    "files": {
+      "release_cases.json": "4ad666369e6c98ffda1ab127f6583e83e8f17c1135d3dc004b16eee84acaed53",
+      "release_cases.py": "4649b7706928c8a5a90018c510644added5ea52fdb53f1dfd3d8c827b7387a73",
+      "release_gate.py": "07ac3bf8f183c47a9c00ccce6e330d2bbc9351959a540687ab7a424c4e4e81ce",
+      "release_gate.py.lock": "e02771908c6e4db19bc9caf2b076d329923d457a3030036d7c40aad1b5a7d970",
+      "release_services.py": "b918f000cea425303706db1e9084965f1d622a8d990ae69d08f4bfe40cea6cec",
+      "release_tools.json": "7cb20a50b2c4e0b00a0f5a78bf6fa85a94798a6d47b5db72b3b5a2de05fecdb7",
+      "release_tools.py": "5ec6b49f15f1f8db30d3b555e90fba1d7093860a2622fb0bc32b8c34ab68dcf9"
+    },
+    "locale": "C.UTF-8",
+    "python": "3.13.11",
+    "runner": "ubuntu-24.04",
+    "tiktoken": "0.14.0",
+    "timezone": "UTC",
+    "tool_inventory": "ab5f05518cd801dd2132a8e12bf3d85db1887ccbbc3778cc1a99917b36dbc1c0",
+    "uv": "0.9.24"
+  },
+  "lane": "linux",
+  "locks": {
+    "package-lock.json": "76b0ce75e65972227b10cacfe5c89f41df9c607b5c81f0a374b289e20e81787a",
+    "requirements.txt": "280155c78b2d7d24b66cb016fb0520dfa3712894e0d29978d219ff7f42f8cc83"
+  },
+  "results": {
+    "ansible.fail": {
+      "exit": 2,
+      "sha256": "cc849fde67d53697c057621c805cc48cd93870ec87d9a1d4e52759082b3ae93f",
+      "tokens": 39
+    },
+    "ansible.pass": {
+      "exit": 0,
+      "sha256": "b23eb4a7ca39d4e22cce42a7830f3bd2673f5fde63ba4858df2ff3aa2fa3c89d",
+      "tokens": 21
+    },
+    "basedpyright.fail": {
+      "exit": 1,
+      "sha256": "4347472fcfc9cdcd44414eee34b588d6be7ab9f4ef8dc30fff581761ba068114",
+      "tokens": 77
+    },
+    "basedpyright.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "biome-check.fail": {
+      "exit": 1,
+      "sha256": "f5b28646c2034f40c18f3c692aa62fe1d229c8be9e05511cc81a452ca109143c",
+      "tokens": 102
+    },
+    "biome-check.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "biome-lint.fail": {
+      "exit": 1,
+      "sha256": "1132b07b5912bdbbc995e0d109d9759086199f84083a85ad541c800c8d8861f5",
+      "tokens": 61
+    },
+    "biome-lint.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "cargo-build.fail": {
+      "exit": 101,
+      "sha256": "c80a99f1e4869c73274a9d1c28e2bcad74d815c6c184a6a8c70a1a19834ae907",
+      "tokens": 61
+    },
+    "cargo-build.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "cargo-check.fail": {
+      "exit": 101,
+      "sha256": "c80a99f1e4869c73274a9d1c28e2bcad74d815c6c184a6a8c70a1a19834ae907",
+      "tokens": 61
+    },
+    "cargo-check.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "cargo-clippy.fail": {
+      "exit": 101,
+      "sha256": "c80a99f1e4869c73274a9d1c28e2bcad74d815c6c184a6a8c70a1a19834ae907",
+      "tokens": 61
+    },
+    "cargo-clippy.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "cargo-deny.fail": {
+      "exit": 4,
+      "sha256": "f6d5802721f6e93db17a447138368e8d48837fb078b90d4df29c8c7d93bed653",
+      "tokens": 64
+    },
+    "cargo-deny.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "cargo-doc.fail": {
+      "exit": 101,
+      "sha256": "1db88ecd72aa8519fbd76f0a94fd2f4b427c2cef70c017907b8c57a3966031a2",
+      "tokens": 45
+    },
+    "cargo-doc.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "cargo-fmt.fail": {
+      "exit": 1,
+      "sha256": "b41002161b1aa8e8175a1ef8dddd21fece04e4ff0dd408708fa11f090823928e",
+      "tokens": 24
+    },
+    "cargo-fmt.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "cargo-nextest.fail": {
+      "exit": 100,
+      "sha256": "cf37c5b0fa41a4fb9eca19aaf5750d76e24cdc6274b359841cabb0a872837503",
+      "tokens": 61
+    },
+    "cargo-nextest.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "cargo-test.fail": {
+      "exit": 101,
+      "sha256": "a76bbf22b00a7bbc55eabcfef7f44872604f35d9ab5a7d0a85d920d883ac21f7",
+      "tokens": 60
+    },
+    "cargo-test.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "cargo-warning.fail": {
+      "exit": 0,
+      "sha256": "0614769296478b8cb04feb46432edc4c6696d9be9c36556b659d1ca896ed586e",
+      "tokens": 49
+    },
+    "cargo-warning.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "ctest.fail": {
+      "exit": 8,
+      "sha256": "2d7b4475c45bb678e37824fb2eb6c902718fcb6cfb5a36045098c7a5213d7761",
+      "tokens": 35
+    },
+    "ctest.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "docker-buildx.fail": {
+      "exit": 1,
+      "sha256": "75893a0bbbaefe5141c405b3b8275e39fccd4258d26313483ff886e0abb74b34",
+      "tokens": 48
+    },
+    "docker-buildx.pass": {
+      "exit": 0,
+      "sha256": "cce62e794683ecb2c30bf3a90e884a220a3857d59711c24286af3d396cb9a778",
+      "tokens": 23
+    },
+    "docker-compose.fail": {
+      "exit": 1,
+      "sha256": "e18f490be9fddff7cf42d394270bf9c52e6698a237254ef58ce600923f992b3f",
+      "tokens": 48
+    },
+    "docker-compose.pass": {
+      "exit": 0,
+      "sha256": "ffd8d84979d3ac8ffecc04b224fbc048326072a868d24546223284e3bcb4bad4",
+      "tokens": 23
+    },
+    "docker.fail": {
+      "exit": 1,
+      "sha256": "75893a0bbbaefe5141c405b3b8275e39fccd4258d26313483ff886e0abb74b34",
+      "tokens": 48
+    },
+    "docker.pass": {
+      "exit": 0,
+      "sha256": "cce62e794683ecb2c30bf3a90e884a220a3857d59711c24286af3d396cb9a778",
+      "tokens": 23
+    },
+    "eslint.fail": {
+      "exit": 1,
+      "sha256": "6867e27d985896ea6484d28b91fd3464f6e2785a95ff5e61e28913a7ed583dfa",
+      "tokens": 29
+    },
+    "eslint.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "gh-pr.fail": {
+      "exit": 1,
+      "sha256": "ab9fdebbed1cb1f5b534e1132c055e033cfa84786716a45412cc0ffaf18880d5",
+      "tokens": 12
+    },
+    "gh-pr.pass": {
+      "exit": 0,
+      "sha256": "1fb21cb7a09ee496e95a502cfc9d326649534b85fccb108a59933ed39fe023ad",
+      "tokens": 9
+    },
+    "gh-run.fail": {
+      "exit": 1,
+      "sha256": "0436beb336c404697d2fd04b504471e193636044821d0e1ae7b54a4eeee21fb4",
+      "tokens": 48
+    },
+    "gh-run.pass": {
+      "exit": 0,
+      "sha256": "4def519fe09d2c96e39d5d93bcd7295bc347823601bb85dcb4dd101d127735e8",
+      "tokens": 22
+    },
+    "git-log.fail": {
+      "exit": 128,
+      "sha256": "950dae3189770f662a284838acdfaf9d86a3e8ea7cd3695da5a99505bf456395",
+      "tokens": 58
+    },
+    "git-log.pass": {
+      "exit": 0,
+      "sha256": "63b33d45e031c0426b4f8be14847d3ea6aff5f0bf230a390d36432a088de64c5",
+      "tokens": 33
+    },
+    "git-merge.fail": {
+      "exit": 1,
+      "sha256": "0e888a6e36df1876ee17d004587c513b254e359feae87f44fe9cb88ece15764b",
+      "tokens": 19
+    },
+    "git-merge.pass": {
+      "exit": 0,
+      "sha256": "44a1b429db269d79dbd7c17a5b3b83da028b8937061d831a681dd15cf51c1368",
+      "tokens": 7
+    },
+    "git-status.fail": {
+      "exit": 0,
+      "sha256": "f4afd98645f454f271f0a9d735162fb389f159a1a3808811b4870cb33818bc99",
+      "tokens": 11
+    },
+    "git-status.pass": {
+      "exit": 0,
+      "sha256": "f78ac428a98e9d23c17551580f9b4574b417e28f82500f7740d9ca901a7b49fa",
+      "tokens": 9
+    },
+    "go-build.fail": {
+      "exit": 1,
+      "sha256": "aaa297511c6b85a4aa9633422d034414a3a47a940f0277b750a40a76c6e10dee",
+      "tokens": 48
+    },
+    "go-build.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "go-stdlib.fail": {
+      "exit": 1,
+      "sha256": "1277d3180b28b5fbeb436b25a67ff5d5a71e5b6d481c04c487dd1058ca1bea08",
+      "tokens": 45
+    },
+    "go-stdlib.pass": {
+      "exit": 0,
+      "sha256": "8b755cf567b1f693550bc697e4a492ba7aaad96723f0fce980e7f00704da1e6c",
+      "tokens": 10
+    },
+    "go-test.fail": {
+      "exit": 1,
+      "sha256": "1277d3180b28b5fbeb436b25a67ff5d5a71e5b6d481c04c487dd1058ca1bea08",
+      "tokens": 45
+    },
+    "go-test.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "golangci-lint.fail": {
+      "exit": 1,
+      "sha256": "0213ce82e00ba47ad829df9b36fb896549895a4c880cfdbd1a9bedcff9a198f9",
+      "tokens": 92
+    },
+    "golangci-lint.pass": {
+      "exit": 0,
+      "sha256": "e67e2dc6b2ea306e84c902c7c48924c27bd7d80ee45429ca7603b93749e21313",
+      "tokens": 3
+    },
+    "gradle.fail": {
+      "exit": 1,
+      "sha256": "7057b65b8be7e4bf8f13a98f5523db3204d871cb43283a20f0908146ee7a2d68",
+      "tokens": 70
+    },
+    "gradle.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "jest.fail": {
+      "exit": 1,
+      "sha256": "3206c03a1b434bf999242bb294e4320c5a825202b42db638ce96de7b4ad56ca5",
+      "tokens": 47
+    },
+    "jest.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "kubectl-apply.fail": {
+      "exit": 1,
+      "sha256": "1cf02811682196ef19aa47d4ff572a6f1abce7fe6bb6aa43938ae2a87e96fbdb",
+      "tokens": 33
+    },
+    "kubectl-apply.pass": {
+      "exit": 0,
+      "sha256": "f2339d47484f4fa2aeb12f0cef58fc156774cee62a57f28f3d30a4841cd43e19",
+      "tokens": 17
+    },
+    "kubectl-rollout.fail": {
+      "exit": 1,
+      "sha256": "bf4f4c96b6929c4eec310f49a404baa4ad56646e69271cdee42cc56161d622e2",
+      "tokens": 21
+    },
+    "kubectl-rollout.pass": {
+      "exit": 0,
+      "sha256": "3104e3ad01c1f26e8d469df56b0b05d6ba204fc0d5193955f235dc17d01ac210",
+      "tokens": 20
+    },
+    "kubectl.fail": {
+      "exit": 1,
+      "sha256": "e07b5c52e6a956e06c8c656b3ed8a7620a575e7c0a1a40d1571c2509eab6a088",
+      "tokens": 20
+    },
+    "kubectl.pass": {
+      "exit": 0,
+      "sha256": "93619bcfa006cd4581c610f082ed90e9d0ecfa005a88182a2824c64c6528e6af",
+      "tokens": 35
+    },
+    "mvn.fail": {
+      "exit": 1,
+      "sha256": "b31308b336604243f091d2d782320ed933a1a4a8950f2d0d31455c1e82274a14",
+      "tokens": 68
+    },
+    "mvn.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "node.fail": {
+      "exit": 1,
+      "sha256": "2d489a970e430dc243f8bbbce9bb1145fb5eea06ab277537684857bb09aabf32",
+      "tokens": 48
+    },
+    "node.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "pylint.fail": {
+      "exit": 2,
+      "sha256": "9a935135b2768b1e3b762606bfe9c6a1636979715cebe6d27a1c2dd783bfc847",
+      "tokens": 125
+    },
+    "pylint.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "pyright.fail": {
+      "exit": 1,
+      "sha256": "4347472fcfc9cdcd44414eee34b588d6be7ab9f4ef8dc30fff581761ba068114",
+      "tokens": 77
+    },
+    "pyright.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "pytest.fail": {
+      "exit": 1,
+      "sha256": "c959160f94e2d4533750871435b26418aa0f2ae63ca86a83a7c4ee688aa6878f",
+      "tokens": 37
+    },
+    "pytest.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    },
+    "ruff.fail": {
+      "exit": 1,
+      "sha256": "1886dd4f4a0126ccec1a2d58a1bea5ab4194bba012dc10eb1e1127f61e8f1067",
+      "tokens": 45
+    },
+    "ruff.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "terraform-apply.fail": {
+      "exit": 1,
+      "sha256": "8cacf68b2b4ad51e720f3a06fba79c0ddc51e86286529414bf5227aeb8be2e4d",
+      "tokens": 68
+    },
+    "terraform-apply.pass": {
+      "exit": 0,
+      "sha256": "f4c46516da9d1246d9ee8507b5918e606f17085279ad7818b404c3e578aa3ba2",
+      "tokens": 45
+    },
+    "terraform-plan.fail": {
+      "exit": 1,
+      "sha256": "8cacf68b2b4ad51e720f3a06fba79c0ddc51e86286529414bf5227aeb8be2e4d",
+      "tokens": 68
+    },
+    "terraform-plan.pass": {
+      "exit": 0,
+      "sha256": "6d8777923e79665e79017720b8e0cd36125f5190ef24ab398f68024c11440bb7",
+      "tokens": 39
+    },
+    "terraform-validate.fail": {
+      "exit": 1,
+      "sha256": "be4d5a860c1ce5f4931fc765ae7d6fd742a5d9a37f1b3092cc8ab50c132b0c09",
+      "tokens": 64
+    },
+    "terraform-validate.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "tofu-apply.fail": {
+      "exit": 1,
+      "sha256": "1e622f4a4057c423435f47f420f71922a5164441df66e71fcfa2b6c40c6a7b80",
+      "tokens": 67
+    },
+    "tofu-apply.pass": {
+      "exit": 0,
+      "sha256": "f4c46516da9d1246d9ee8507b5918e606f17085279ad7818b404c3e578aa3ba2",
+      "tokens": 45
+    },
+    "tofu-plan.fail": {
+      "exit": 1,
+      "sha256": "1e622f4a4057c423435f47f420f71922a5164441df66e71fcfa2b6c40c6a7b80",
+      "tokens": 67
+    },
+    "tofu-plan.pass": {
+      "exit": 0,
+      "sha256": "6d8777923e79665e79017720b8e0cd36125f5190ef24ab398f68024c11440bb7",
+      "tokens": 39
+    },
+    "tofu-validate.fail": {
+      "exit": 1,
+      "sha256": "f7398535424987652d35ce5e9c8129b6460506968c2fcf541da08a1d6c7dfa66",
+      "tokens": 63
+    },
+    "tofu-validate.pass": {
+      "exit": 0,
+      "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
+      "tokens": 2
+    },
+    "tsc-multiline.fail": {
+      "exit": 2,
+      "sha256": "679f9c518849a54ed89677ca0e9919abd67b1a1391d713062ab0d357cf917905",
+      "tokens": 61
+    },
+    "tsc-multiline.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "tsc-native.fail": {
+      "exit": 2,
+      "sha256": "e30384919a5ac117e38764bddfedc972e735332aa0ea021bc6880d0fcd3f2bfa",
+      "tokens": 200
+    },
+    "tsc-native.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "tsc-repeated.fail": {
+      "exit": 2,
+      "sha256": "ffea3ee29679db347b8575c301b3379551c7af1291ab8bf3fbfaa4d0b8d83b5c",
+      "tokens": 67
+    },
+    "tsc-repeated.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "tsc.fail": {
+      "exit": 2,
+      "sha256": "53aca37cb0d26566193c8106b238e7174d273dc4d9a87dfd0c97bf17b5865d0b",
+      "tokens": 25
+    },
+    "tsc.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
+    "vitest.fail": {
+      "exit": 1,
+      "sha256": "2fcbfc64a771b6c86328dd07d395419ab7b4e8d5ea36671714d72ec7dcf10803",
+      "tokens": 47
+    },
+    "vitest.pass": {
+      "exit": 0,
+      "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
+      "tokens": 5
+    }
+  },
+  "tools": {
+    "ansible-core": {
+      "source": "https://pypi.org/pypi/ansible-core/json",
+      "url": "https://pypi.org/pypi/ansible-core/2.22.1/json",
+      "version": "2.22.1"
+    },
+    "ansible-playbook": {
+      "source": "https://pypi.org/pypi/ansible/json",
+      "url": "https://pypi.org/pypi/ansible/15.1.0/json",
+      "version": "15.1.0"
+    },
+    "basedpyright": {
+      "integrity": "sha512-9UpRumDWevPhAe/wf2a1TBYOfaRdQ6xpYuUevrxYFCVHen05rH+tDCGMNCsSneq8y/S0OJzl9KWMWzNa8lmk+A==",
+      "source": "https://registry.npmjs.org/basedpyright/latest",
+      "url": "https://registry.npmjs.org/basedpyright/-/basedpyright-1.40.3.tgz",
+      "version": "1.40.3"
+    },
+    "biome": {
+      "integrity": "sha512-gOBoblH1yDwGDBlg0uk8lc+Gwynfcj38FzUljRRR+6bG8m+ehK+FjRf3NbrcwRR90v3/4lBs09/Whmfzx+viRA==",
+      "source": "https://registry.npmjs.org/@biomejs%2fbiome/latest",
+      "url": "https://registry.npmjs.org/@biomejs/biome/-/biome-2.6.12.tgz",
+      "version": "2.6.12"
+    },
+    "cargo": {
+      "components": {
+        "cargo": "3e345d27736d3fd84da125f6d9023c493bceaa3a8a6d5007cb3988a28fbca20e",
+        "clippy-preview": "f5c4516c2e69d95a10ee2103d723470654b9b8ab17c499827736df52299ea40f",
+        "rust-std": "6114df92459b012144a6cdefd7779549344a115cb145d55541a51cba7719b3b4",
+        "rustc": "e4b015cbd2cc8abd44ab79e97f813e9f6053069ef1cb3093829d2f25e1a6baed",
+        "rustfmt-preview": "e7e9e6336f64abfb6931ebf86fe53f0f5a335d9f839b7e0f8e0a50ad2ea98e05"
+      },
+      "source": "https://static.rust-lang.org/dist/channel-rust-stable.toml",
+      "url": "https://static.rust-lang.org/dist/channel-rust-1.101.0.toml",
+      "version": "1.101.0"
+    },
+    "cargo-deny": {
+      "sha256": "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c",
+      "source": "https://api.github.com/repos/EmbarkStudios/cargo-deny/releases/latest",
+      "url": "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz",
+      "version": "0.22.3"
+    },
+    "cargo-nextest": {
+      "sha256": "4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31",
+      "source": "https://api.github.com/repos/nextest-rs/nextest/releases/latest",
+      "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz",
+      "version": "0.9.154"
+    },
+    "ctest": {
+      "sha256": "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a",
+      "source": "https://api.github.com/repos/Kitware/CMake/releases/latest",
+      "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
+      "version": "4.5.2"
+    },
+    "docker": {
+      "sha256": "6813af07af22b513006ef8c5a06ce9de8e19342274fdd300999ebd11ef5501d9",
+      "source": "https://download.docker.com/linux/static/stable/x86_64/",
+      "url": "https://download.docker.com/linux/static/stable/x86_64/docker-29.10.2.tgz",
+      "version": "29.10.2"
+    },
+    "docker-buildx": {
+      "sha256": "903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4",
+      "source": "https://api.github.com/repos/docker/buildx/releases/latest",
+      "url": "https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1.linux-amd64",
+      "version": "0.39.1"
+    },
+    "docker-compose": {
+      "sha256": "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359",
+      "source": "https://api.github.com/repos/docker/compose/releases/latest",
+      "url": "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64",
+      "version": "5.8.1"
+    },
+    "eslint": {
+      "integrity": "sha512-R1P81bAAOJ6qFbOHejCVcrTNSYJkXGLeCbl5Uv6nCUmJwZ5VhCMp/69aFerVxFLe2hfD14vudMFsI9JeLmoMgQ==",
+      "source": "https://registry.npmjs.org/eslint/latest",
+      "url": "https://registry.npmjs.org/eslint/-/eslint-10.17.0.tgz",
+      "version": "10.17.0"
+    },
+    "gh": {
+      "sha256": "09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e",
+      "source": "https://api.github.com/repos/cli/cli/releases/latest",
+      "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz",
+      "version": "2.108.0"
+    },
+    "git": {
+      "sha256": "e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725",
+      "source": "https://www.kernel.org/pub/software/scm/git/",
+      "url": "https://www.kernel.org/pub/software/scm/git/git-2.98.0.tar.xz",
+      "version": "2.98.0"
+    },
+    "go": {
+      "sha256": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91",
+      "source": "https://go.dev/dl/?mode=json",
+      "url": "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz",
+      "version": "1.27.5"
+    },
+    "golangci-lint": {
+      "sha256": "9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758",
+      "source": "https://api.github.com/repos/golangci/golangci-lint/releases/latest",
+      "url": "https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-linux-amd64.tar.gz",
+      "version": "2.16.0"
+    },
+    "gradle": {
+      "sha256": "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b",
+      "source": "https://services.gradle.org/versions/current",
+      "url": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip",
+      "version": "9.9.4"
+    },
+    "java": {
+      "sha256": "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e",
+      "source": "https://api.github.com/repos/adoptium/temurin21-binaries/releases/latest",
+      "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz",
+      "version": "21.0.13.1"
+    },
+    "jest": {
+      "integrity": "sha512-3gnpdBIza8ijCl3iMV9ChE3hSt1+46865qqod863gQtJr1DixOkAU5DoGbi3u+XlRcw++BhZQMu/y4xBdHBvSQ==",
+      "source": "https://registry.npmjs.org/jest/latest",
+      "url": "https://registry.npmjs.org/jest/-/jest-30.5.2.tgz",
+      "version": "30.5.2"
+    },
+    "kubectl": {
+      "sha256": "1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd",
+      "source": "https://dl.k8s.io/release/stable.txt",
+      "url": "https://dl.k8s.io/release/v1.38.0/bin/linux/amd64/kubectl",
+      "version": "1.38.0"
+    },
+    "mvn": {
+      "sha256": "b1700e1b386c37af31b844749c33b478b7074646af6bd7f399eede47538176a1",
+      "source": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/maven-metadata.xml",
+      "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.tar.gz",
+      "version": "3.10.3"
+    },
+    "node": {
+      "sha256": "382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae",
+      "source": "https://nodejs.org/dist/index.json",
+      "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz",
+      "version": "26.15.1"
+    },
+    "pylint": {
+      "source": "https://pypi.org/pypi/pylint/json",
+      "url": "https://pypi.org/pypi/pylint/4.2.1/json",
+      "version": "4.2.1"
+    },
+    "pyright": {
+      "integrity": "sha512-FPZZb51jepDX4eP7TEYDeNFtmE3WgwkkEcJpvH3/QmUSsj0EAy3LXu+xB4T/FWDejtsXlCfFr/rbWFjwuwuXww==",
+      "source": "https://registry.npmjs.org/pyright/latest",
+      "url": "https://registry.npmjs.org/pyright/-/pyright-1.1.414.tgz",
+      "version": "1.1.414"
+    },
+    "pytest": {
+      "source": "https://pypi.org/pypi/pytest/json",
+      "url": "https://pypi.org/pypi/pytest/9.2.0/json",
+      "version": "9.2.0"
+    },
+    "ruff": {
+      "source": "https://pypi.org/pypi/ruff/json",
+      "url": "https://pypi.org/pypi/ruff/0.17.8/json",
+      "version": "0.17.8"
+    },
+    "terraform": {
+      "sha256": "c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510",
+      "source": "https://checkpoint-api.hashicorp.com/v1/check/terraform",
+      "url": "https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip",
+      "version": "1.17.3"
+    },
+    "tofu": {
+      "sha256": "fd5382d25a14f19fd03c6190407bd1e940492b81cbf72c00a6d0743a0eba7068",
+      "source": "https://api.github.com/repos/opentofu/opentofu/releases/latest",
+      "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_linux_amd64.zip",
+      "version": "1.13.13"
+    },
+    "tsc": {
+      "integrity": "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==",
+      "source": "https://registry.npmjs.org/typescript/latest",
+      "url": "https://registry.npmjs.org/typescript/-/typescript-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    "vitest": {
+      "integrity": "sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==",
+      "source": "https://registry.npmjs.org/vitest/latest",
+      "url": "https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz",
+      "version": "5.1.2"
+    }
+  }
+}
