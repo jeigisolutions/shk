@@ -154,7 +154,9 @@ def resolve_one(tool, text, lane):
                 a for a in data["assets"]
                 if re.fullmatch(r"OpenJDK21U-jdk_x64_linux_hotspot_.*\.tar\.gz", a["name"])
             ]
-            v = data["tag_name"].removeprefix("jdk-").split("+")[0]
+            tag = re.fullmatch(r"jdk-(21\.\d+\.\d+(?:\.\d+)?)\+\d+", data["tag_name"])
+            require(tag is not None, "Invalid Temurin 21 release")
+            v = tag[1]
             info["url"] = asset["browser_download_url"]
             if asset.get("digest"):
                 info["sha256"] = asset["digest"].removeprefix("sha256:")
@@ -208,7 +210,8 @@ def resolve_one(tool, text, lane):
             v = data["current_version"]
         else:
             raise ValueError(kind)
-    semver(v + ".0" if kind == "apple" and "." not in v else v)
+    if kind != "temurin":  # JDK patch releases can have four numeric components.
+        semver(v + ".0" if kind == "apple" and "." not in v else v)
     if "url" in tool:
         info["url"] = tool["url"].format(v=v)
     return dict(version=v, source=tool["source"], **info)

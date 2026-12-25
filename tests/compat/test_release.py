@@ -43,6 +43,13 @@ class ReleaseTests(unittest.TestCase):
         }
         jdk = resolve_one(TOOLS["java"], json.dumps(data), "linux")
         self.assertEqual(jdk["version"], "21.0.8")
+        data["tag_name"] = "jdk-21.0.13.1+2"
+        patch = resolve_one(TOOLS["java"], json.dumps(data), "linux")
+        self.assertEqual(patch["version"], "21.0.13.1")
+        for tag in ("jdk-21.0.13-ea+2", "jdk-21.0.13.1.1+2", "jdk-22.0.1+2"):
+            data["tag_name"] = tag
+            with self.assertRaises(ValueError):
+                resolve_one(TOOLS["java"], json.dumps(data), "linux")
         xml = "<version>3.9.9</version><version>4.0.0-rc-3</version>"
         self.assertEqual(resolve_one(TOOLS["mvn"], xml, "linux")["version"], "3.9.9")
 
