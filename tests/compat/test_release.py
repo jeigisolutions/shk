@@ -16,6 +16,30 @@ from release_tools import TOOLS, check_latest, resolve_one
 class ReleaseTests(unittest.TestCase):
     """Cover source selection, deterministic replay, contracts, privacy and publication."""
 
+    def test_ctest_uses_distribution_bin_directory(self):
+        """A completion script named ctest must never be selected as the runner."""
+        import tarfile
+        from release_tools import archive
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for folder in ("bin", "share/bash-completion/completions"):
+                path = root / "cmake" / folder / "ctest"
+                path.parent.mkdir(parents=True)
+                path.write_text(folder)
+
+            def fixture(url, dest):
+                """Build a local CMake-style archive in place of a network response."""
+                with tarfile.open(dest, "w:gz") as bundle:
+                    bundle.add(root / "cmake", arcname="cmake")
+
+            env = {"PATH": ""}
+            with patch("release_tools.fetch", side_effect=fixture):
+                archive(root, env, "ctest", {"url": "cmake.tar.gz"}, True)
+            self.assertEqual(
+                Path(env["PATH"].split(os.pathsep)[0]), root / "ctest/cmake/bin"
+            )
+
     def test_gradle_release_checksum(self):
         """Keep the upstream checksum and reject snapshots."""
         data = {
