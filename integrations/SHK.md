@@ -8,6 +8,7 @@ Prefix **only** supported commands with `shk` (do not wrap `cat`, `sed`, `rg`, `
 
 ```bash
 shk cargo check | build | clippy | doc | test | nextest run | fmt --check | deny check
+shk go test | build
 shk git status | log | merge
 shk pytest | python -m pytest | uv run pytest
 shk ruff check | pyright | basedpyright
@@ -23,7 +24,7 @@ shk gh pr checks | run view
 
 - Supports `env VAR=VAL ...`, full binary paths, and `git -C <dir>`.
 - Keep shell assignments before SHK (`CI=1 shk cargo --offline test`). The hook understands quoted paths, a single leading `cd … &&`, Python and JS runners, and `xcrun`. Pipelines, redirections and explicit Cargo message formats stay native.
-- Clean `cargo fmt --check` and `eslint` runs are silent. Check their exit code. Other clean diagnostic commands print `OK`. Warnings, failures and test totals use JSON. Use `--pretty` for JSON on clean checks too.
+- Clean `cargo fmt --check`, `go build` and `eslint` runs are silent. Check their exit code. Other clean diagnostic commands print `OK`. Warnings, failures and test totals use JSON. Use `--pretty` for JSON on clean checks too.
 - Passing tests report `passed` and any other nonzero counts. Use `--pretty` for `totals` and duration.
 - Read `git log` and Ruff rows using `cols`. Top-level `author`, `date` or `file` applies to every row.
 - For `gh run view`, check the run state and job groups. Jobs with failed steps include `name` and `failed_steps`.

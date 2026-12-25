@@ -4,6 +4,7 @@ mod dispatch;
 mod docker;
 mod gh;
 mod git;
+mod go;
 mod hook;
 mod init;
 mod js;
@@ -32,7 +33,7 @@ USAGE:
   shk init [--all] [--dry-run] [--uninstall]   (wire coding agent hooks)
   shk hook                                     (PreToolUse stdin/stdout JSON rewriter)
 
-SUPPORTED (compact JSON, `OK` for clean checks, silent for clean ESLint and rustfmt):
+SUPPORTED (compact JSON, `OK` for clean checks, silent for clean ESLint, rustfmt and go build):
 {supported}
 
   Works with `env VAR=VAL ...` prefixes and full paths (e.g. `/path/to/cargo`).

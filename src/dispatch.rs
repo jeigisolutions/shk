@@ -50,6 +50,7 @@ fn spec_matches_program(spec: &ToolSpec, base: &str) -> bool {
 }
 
 pub enum ResolvedCommand {
+    Go(crate::go::GoCommand),
     Cargo {
         mode: CargoMode,
         sub_idx: usize,
@@ -98,6 +99,7 @@ impl ResolvedCommand {
         pretty: bool,
     ) -> i32 {
         match self {
+            Self::Go(cmd) => cmd.run(program, env_vars, args, pretty),
             Self::Cargo { mode, sub_idx } => {
                 run_cargo(program, env_vars, args, mode, sub_idx, pretty)
             }
@@ -146,6 +148,7 @@ fn detect_by_id(
         args
     };
     match id {
+        "go" => crate::go::detect(args, env_vars).map(ResolvedCommand::Go),
         "cargo" => {
             detect_cargo_mode(args).map(|(mode, sub_idx)| ResolvedCommand::Cargo { mode, sub_idx })
         }
@@ -221,7 +224,7 @@ mod tests {
     #[test]
     fn tools_json_registry_is_valid_and_all_ids_are_wired() {
         let reg = registry();
-        assert_eq!(reg.tools.len(), 12);
+        assert_eq!(reg.tools.len(), 13);
         let help = format_supported_tools();
         for tool in &reg.tools {
             assert!(help.contains(&tool.label), "missing label {}", tool.label);
@@ -229,6 +232,7 @@ mod tests {
                 matches!(
                     tool.id.as_str(),
                     "cargo"
+                        | "go"
                         | "git"
                         | "pytest"
                         | "python"

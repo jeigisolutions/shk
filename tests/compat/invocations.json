@@ -1,5 +1,7 @@
 {
   "commands": [
+    "go test ./...",
+    "go build ./...",
     "cargo check",
     "cargo c",
     "cargo clippy",
@@ -54,6 +56,9 @@
     "cd app && env A=1 B=2 /opt/bin/"
   ],
   "runners": [
+    "go -C api test -v ./...",
+    "go test -C src -run TestPrice",
+    "go -C=api build .",
     "uv run pytest",
     "uv run --with pytest pytest",
     "uv run --no-project --python 3.12 -- pytest",
@@ -187,6 +192,16 @@
     ]
   ],
   "passthrough": [
+    "go test -json ./...",
+    "go build -json",
+    "go test -list .",
+    "go test -bench .",
+    "go test -cover",
+    "go test -c",
+    "go test -args -debug",
+    "go build -n",
+    "go test -help",
+    "go run .",
     "cargo test | head",
     "git status --porcelain",
     "git log --oneline",

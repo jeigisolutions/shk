@@ -7,6 +7,12 @@
       "binaries": ["cargo"]
     },
     {
+      "id": "go",
+      "label": "go",
+      "summary": "test | build",
+      "binaries": ["go"]
+    },
+    {
       "id": "git",
       "label": "git",
       "summary": "status | log | merge",

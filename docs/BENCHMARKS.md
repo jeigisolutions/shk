@@ -31,7 +31,27 @@ Each measurement includes starting the release binary, sending the hook payload 
 | `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
 | `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
 
-The [invocation matrix](../tests/compat/invocations.json) covers 336 rewrites and 64 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+The [invocation matrix](../tests/compat/invocations.json) covers 349 rewrites and 74 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+
+## Additional adapter benchmarks
+
+Counts use `o200k_base` on stdout followed by stderr, including trailing newlines, from local macOS runs on 25 December 2026. RTK 0.48.0 and TRS 0.12.2 ran with default output. All four exit codes matched.
+
+### Go
+
+Go 1.25.6 ran the standard library’s `encoding/json` package with a warm cache. Both test commands reported 580 passing tests and subtests. The last four rows use isolated Go modules. The subtest failed along with its parent. The build fixtures returned a string from one or eight functions declared to return an integer.
+
+| Workload | Native | RTK | TRS | SHK | Exit |
+|---|---:|---:|---:|---:|---:|
+| `go test encoding/json` | 9 | 11 | 8 | 5 | 0 |
+| `go test -v encoding/json` | 15,074 | 11 | 50 | 5 | 0 |
+| `go build encoding/json` | 0 | 1 | 0 | 0 | 0 |
+| `go test -v`, failing subtest | 117 | 83 | 106 | 69 | 1 |
+| `go build`, type error | 32 | 35 | 57 | 48 | 1 |
+| `go test`, compile failure | 42 | 71 | 84 | 52 | 1 |
+| `go build`, eight identical type errors | 214 | 214 | 57 | 76 | 1 |
+
+A clean build stays silent. The single compiler error costs extra tokens for the package, file, line, column and message fields. Repeated errors share the message and retain every position.
 
 ## Historical measurements
 
