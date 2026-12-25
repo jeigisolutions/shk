@@ -342,7 +342,7 @@
       "fail": {
         "shape": "json",
         "contains": [
-          "price.go",
+          "\"file\":\"price.go\"",
           "cannot use"
         ],
         "files": {
@@ -1081,6 +1081,11 @@
         "contains": [
           "Price.swift"
         ],
+        "equals": {
+          "totals.errors": 1,
+          "errors.0.file": "Sources/Probe/Price.swift",
+          "errors.0.line": 1
+        },
         "files": {
           "Sources/Probe/Price.swift": "public let price: Int = \"oops\"\n"
         }

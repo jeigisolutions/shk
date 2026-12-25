@@ -53,6 +53,10 @@ Go 1.25.6 ran the standard library’s `encoding/json` package with a warm cache
 
 A clean build stays silent. The single compiler error costs extra tokens for the package, file, line, column and message fields. Repeated errors share the message and retain every position.
 
+### Swift build diagnostics
+
+The [compatibility fixture](../tests/compat/release_cases.json) assigns a string to an integer in `Price.swift`. Swift 6.2.3 reported the type error and a failed module step. SHK now counts one error and keeps the file, line and compiler message. The normalized result fell from 75 to 55 `o200k_base` tokens with the duration set to zero.
+
 ### Biome
 
 Biome 2.6.12 checked a clean file containing `export const answer = 42;` and 17 files in [Immer](https://github.com/immerjs/immer/tree/06364d1444eb72619418154391762dc589c65890/src). Each run used `RAYON_NUM_THREADS=1` to stabilize diagnostic order.

@@ -6,6 +6,25 @@ use crate::schema::{
 };
 use crate::util::{fallback_error_msg, group_warnings, relativize};
 
+// SwiftPM reports the same failure at the source, compiler step and build levels.
+fn swift_failure_summary(msg: &str) -> bool {
+    if matches!(
+        msg,
+        "Build failed" | "emit-module command failed with exit code 1 (use -v to see invocation)"
+    ) {
+        return true;
+    }
+    let Some((arch, tail)) = msg
+        .strip_prefix("SwiftCompile normal ")
+        .and_then(|s| s.split_once(' '))
+    else {
+        return false;
+    };
+    !arch.is_empty()
+        && (tail == "failed with a nonzero exit code."
+            || tail.starts_with("failed with a nonzero exit code. Command line:"))
+}
+
 pub fn parse_xcode_build(
     stdout: &str,
     stderr: &str,
@@ -110,6 +129,15 @@ pub fn parse_xcode_build(
         }
 
         i += 1;
+    }
+
+    // Wait until both streams are parsed. A summary can precede its diagnostic.
+    if errors.iter().any(|e| {
+        e.file
+            .as_deref()
+            .is_some_and(|path| path.ends_with(".swift"))
+    }) {
+        errors.retain(|e| e.file.is_some() || e.code.is_some() || !swift_failure_summary(&e.msg));
     }
 
     if exit_code != 0 && errors.is_empty() {
@@ -383,6 +411,67 @@ fn extract_quoted_between<'a>(s: &'a str, prefix: &str, suffix: &str) -> Option<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const SWIFT_ERROR: &str = "Sources/Probe/Price.swift:1:25: error: cannot convert value of type 'String' to specified type 'Int'";
+    const EMIT_MODULE: &str =
+        "error: emit-module command failed with exit code 1 (use -v to see invocation)";
+    const COMPILE: &str = "error: SwiftCompile normal arm64 failed with a nonzero exit code. Command line:     cd /repo";
+
+    #[test]
+    fn swift_build_counts_the_source_error_once_across_toolchains() {
+        for summary in [
+            EMIT_MODULE.to_owned(),
+            format!("{COMPILE}\nerror: Build failed"),
+        ] {
+            let build = parse_xcode_build(&summary, SWIFT_ERROR, 1, 0.1, None);
+            assert_eq!(build.status, Status::Fail);
+            assert_eq!(build.totals.errors, 1);
+            let d = &build.errors[0];
+            assert_eq!(d.file.as_deref(), Some("Sources/Probe/Price.swift"));
+            assert_eq!(d.line, Some(1));
+            assert_eq!(
+                d.msg,
+                "cannot convert value of type 'String' to specified type 'Int'"
+            );
+        }
+    }
+
+    #[test]
+    fn swift_test_retains_independent_failures_alongside_source_diagnostics() {
+        let log = format!(
+            "{SWIFT_ERROR}\n{COMPILE}\nld: library not found\nxcodebuild: error: signing failed\nerror: no such module\nerror: Build failed\nerror: Build failed during configuration"
+        );
+        let XcodeTestOutcome::CompileFailure(report) = parse_xcode_test(&log, "", 1, 0.0, None)
+        else {
+            panic!("expected compile failure");
+        };
+        assert_eq!(report.totals.errors, 5);
+        assert_eq!(report.errors[1].code.as_deref(), Some("ld"));
+        for msg in [
+            "library not found",
+            "signing failed",
+            "no such module",
+            "Build failed during configuration",
+        ] {
+            assert!(report.errors.iter().any(|e| e.msg == msg));
+        }
+    }
+
+    #[test]
+    fn swift_summaries_remain_when_no_swift_source_error_explains_them() {
+        for msg in [EMIT_MODULE, COMPILE, "error: Build failed"] {
+            let build = parse_xcode_build("test.swift:8: warning: deprecated", msg, 1, 0.0, None);
+            assert_eq!(build.totals.errors, 1);
+            assert_eq!(build.errors[0].msg, msg.strip_prefix("error: ").unwrap());
+        }
+        let other = "other.c:1: error: unrelated";
+        assert_eq!(
+            parse_xcode_build(other, COMPILE, 1, 0.0, None)
+                .totals
+                .errors,
+            2
+        );
+    }
 
     #[test]
     fn parses_swift_and_objc_build_diagnostics() {

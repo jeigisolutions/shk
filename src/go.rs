@@ -134,7 +134,11 @@ fn location(text: &str) -> Option<(&str, u32, Option<u32>, &str)> {
     if file.is_empty() || file.contains('\n') {
         return None;
     }
-    Some((file.strip_prefix("./").unwrap_or(file), line, col, msg))
+    let file = file
+        .strip_prefix("./")
+        .or_else(|| file.strip_prefix(".\\"))
+        .unwrap_or(file);
+    Some((file, line, col, msg))
 }
 
 fn diagnostic(text: &str) -> Value {
@@ -321,4 +325,25 @@ fn parse(out: &CapturedOutput, test: bool) -> Option<Value> {
         return if test { None } else { Some(Value::Null) };
     }
     Some(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn go_locations_strip_only_current_directory_prefixes() {
+        for (path, expected) in [
+            (r".\price.go", "price.go"),
+            ("./price.go", "price.go"),
+            (r".\src\price.go", r"src\price.go"),
+            (r"..\price.go", r"..\price.go"),
+            (r"C:\src\price.go", r"C:\src\price.go"),
+            (r"\\server\src\price.go", r"\\server\src\price.go"),
+            (".hidden.go", ".hidden.go"),
+        ] {
+            let msg = format!("{path}:2:27: bad type");
+            assert_eq!(location(&msg), Some((expected, 2, Some(27), "bad type")));
+        }
+    }
 }

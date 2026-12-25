@@ -90,7 +90,7 @@ Prefix any of these commands with `shk`, or [set up your agent](#work-in-your-ag
 | **Go** | `go test`, `go build` | `go -C <dir>`, `go test -v`, `go test ./...` | Test and build events from `-json` (Go 1.24+ for builds) |
 | **Python** | `pytest`, `ruff check`, `pyright`, `basedpyright` | `uv run`, `uvx`, `python -m`, `python3 -m`, `poetry run`, `pipenv run` | `--tb=short -r fE`, `--output-format=json`, `--outputjson` |
 | **JS / TS** | `tsc --noEmit`, `biome lint`, `biome check`, `eslint`, `vitest run`, `jest`, `node --test` | `npx`, `npm exec --`, `pnpm exec`, `yarn`, `yarn run`, `bunx` | TypeScript groups repeated errors when JSON saves at least 20% in bytes. Biome diagnostics and patches, JSON for unlimited runs, ESLint JSON, Vitest/Jest JSON, TAP |
-| **Xcode / Swift** | `xcodebuild build\|test\|build-for-testing\|test-without-building\|analyze\|archive`, `swift build\|test` | `xcrun`, `env VAR=VAL`, full paths | Swift and Clang diagnostics, XCTest and Swift Testing results |
+| **Xcode / Swift** | `xcodebuild build\|test\|build-for-testing\|test-without-building\|analyze\|archive`, `swift build\|test` | `xcrun`, `env VAR=VAL`, full paths | Swift and Clang diagnostics, XCTest and Swift Testing results. SHK counts a Swift source error once even when the build repeats the failure in a summary. |
 | **Docker** | `docker build`, `docker buildx build`, `docker compose build` | `env VAR=VAL`, full paths | BuildKit `--progress=plain` |
 | **Terraform / OpenTofu** | `terraform\|tofu validate`, `plan`, `apply -auto-approve` | `-chdir=<dir>`, `env VAR=VAL`, full paths | `-json` reports and event streams |
 | **Ansible** | `ansible-playbook` | `uv run [flags]`, `env VAR=VAL`, full paths | `ANSIBLE_STDOUT_CALLBACK=json` |
