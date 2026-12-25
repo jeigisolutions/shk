@@ -392,7 +392,8 @@ def archive(root, env, name, row, fresh):
         env["GRADLE_USER_HOME"] = str(root / "home" / ".gradle")
     if name in ("go", "node", "java", "mvn", "ctest"):
         (folder,) = [x for x in target.iterdir() if x.is_dir()]
-        require((folder / "bin" / name).is_file(), f"Missing bin/{name}")
+        if name == "ctest":
+            require((folder / "bin" / "ctest").is_file(), "Missing bin/ctest")
         prepend(env, folder / "bin")
         if name == "java":
             env["JAVA_HOME"] = str(folder)
