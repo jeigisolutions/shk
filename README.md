@@ -11,6 +11,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-34D399?labelColor=0F172A)](Cargo.toml)
 [![Harnesses](https://img.shields.io/badge/harnesses-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20OpenCode%20%7C%20Hermes%20%7C%20Vibe-6366F1?labelColor=0F172A)](#work-in-your-agent)
 
+[How it works](#how-it-works) · [Commands](#what-shrink-supports) · [Install](docs/INSTALL.md) · [Quick start](#quick-start) · [Agents](#work-in-your-agent) · [Benchmarks](docs/BENCHMARKS.md) · [Docs](#documentation)
+
 </div>
 
 ---
