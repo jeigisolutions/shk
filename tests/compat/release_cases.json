@@ -118,6 +118,36 @@
   },
   "cases": [
     {
+      "id": "golangci-lint",
+      "tool": "golangci-lint",
+      "fixture": "go",
+      "cmd": [
+        "golangci-lint",
+        "run",
+        "--no-config",
+        "--enable-only=errcheck",
+        "--max-same-issues=0",
+        "./..."
+      ],
+      "pass": {
+        "shape": "native"
+      },
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price.go",
+          "errcheck",
+          "fmt.Fprintln"
+        ],
+        "equals": {
+          "count": 8
+        },
+        "files": {
+          "price.go": "package probe\nimport (\"fmt\"; \"io\")\nfunc Price() int {\n\tfmt.Fprintln(io.Discard, 42)\n\tfmt.Fprintln(io.Discard, 42)\n\tfmt.Fprintln(io.Discard, 42)\n\tfmt.Fprintln(io.Discard, 42)\n\tfmt.Fprintln(io.Discard, 42)\n\tfmt.Fprintln(io.Discard, 42)\n\tfmt.Fprintln(io.Discard, 42)\n\tfmt.Fprintln(io.Discard, 42)\n\treturn 42\n}\n"
+        }
+      }
+    },
+    {
       "id": "cargo-check",
       "tool": "cargo",
       "fixture": "rust",

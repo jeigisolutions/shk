@@ -88,6 +88,18 @@
     ],
     "url": "https://nodejs.org/dist/v{v}/node-v{v}-linux-x64.tar.xz"
   },
+  "golangci-lint": {
+    "kind": "github",
+    "source": "https://api.github.com/repos/golangci/golangci-lint/releases/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "golangci-lint",
+      "version"
+    ],
+    "asset": "golangci-lint-{v}-linux-amd64.tar.gz"
+  },
   "pytest": {
     "kind": "pypi",
     "source": "https://pypi.org/pypi/pytest/json",

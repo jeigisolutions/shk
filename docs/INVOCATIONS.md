@@ -1,13 +1,13 @@
 # Invocation compatibility ledger
 
-**469 of 469 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
+**480 of 480 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
 
 ## How to read the ledger
 
 - **Wrap** means the hook inserts `shk` while preserving the original arguments, quoting and shell assignments. The observed command shows the executable as `shk` for readability.
 - **Keep** means the hook leaves the original command unchanged. Examples include pipelines, explicitly requested formats and commands already wrapped by SHK.
 
-The [test matrix](../tests/compat/invocations.json) combines 50 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
+The [test matrix](../tests/compat/invocations.json) combines 51 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
 Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [release checks](RELEASE.md).
 
@@ -16,7 +16,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | Ecosystem | Passed |
 |---|---:|
 | [Python](#python) | 86/86 |
-| [Go](#go) | 23/23 |
+| [Go](#go) | 34/34 |
 | [Rust](#rust) | 93/93 |
 | [JavaScript and TypeScript](#javascript-and-typescript) | 110/110 |
 | [Xcode and Swift](#xcode-and-swift) | 47/47 |
@@ -26,7 +26,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Terraform and OpenTofu](#terraform-and-opentofu) | 32/32 |
 | [Kubernetes](#kubernetes) | 18/18 |
 | [Ansible](#ansible) | 9/9 |
-| **Total** | **469/469** |
+| **Total** | **480/480** |
 
 ## Python
 
@@ -146,6 +146,17 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | `go build -n` | Keep | Unchanged |
 | `go test -help` | Keep | Unchanged |
 | `go run .` | Keep | Unchanged |
+| `golangci-lint run ./...` | Wrap | `shk golangci-lint run ./...` |
+| `env CI=1 golangci-lint run ./...` | Wrap | `shk env CI=1 golangci-lint run ./...` |
+| `/opt/bin/golangci-lint run ./...` | Wrap | `shk /opt/bin/golangci-lint run ./...` |
+| `cd app && golangci-lint run ./...` | Wrap | `cd app && shk golangci-lint run ./...` |
+| `cd app && env A=1 B=2 /opt/bin/golangci-lint run ./...` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/golangci-lint run ./...` |
+| `golangci-lint run --tests=false ./...` | Wrap | `shk golangci-lint run --tests=false ./...` |
+| `golangci-lint version` | Keep | Unchanged |
+| `golangci-lint run --output.json.path=stdout ./...` | Keep | Unchanged |
+| `golangci-lint run --fix` | Keep | Unchanged |
+| `golangci-lint run --help` | Keep | Unchanged |
+| `golangci-lint run --out-format=json` | Keep | Unchanged |
 
 ## Rust
 

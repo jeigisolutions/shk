@@ -31,7 +31,7 @@ Each measurement includes starting the release binary, sending the hook payload 
 | `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
 | `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
 
-The [invocation matrix](../tests/compat/invocations.json) covers 377 rewrites and 92 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+The [invocation matrix](../tests/compat/invocations.json) covers 383 rewrites and 97 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
 
 ## Additional adapter benchmarks
 
@@ -52,6 +52,21 @@ Go 1.25.6 ran the standard library’s `encoding/json` package with a warm cache
 | `go build`, eight identical type errors | 214 | 214 | 57 | 76 | 1 |
 
 A clean build stays silent. The single compiler error costs extra tokens for the package, file, line, column and message fields. Repeated errors share the message and retain every position.
+
+### golangci-lint
+
+On [chi v5.5.0](https://github.com/go-chi/chi/tree/v5.5.0), golangci-lint 2.16.0 and Go 1.27.5 produced the following `o200k_base` counts. Each comparison uses the text and JSON from a single lint run. SHK preserves issue limits, source positions and suggested fixes.
+
+| `golangci-lint run` on `./...` | Issues | Native | SHK |
+|---|---:|---:|---:|
+| `--enable-only=govet` | 0 | 3 | 3 |
+| `--enable-only=errcheck --max-issues-per-linter=1` | 1 | 52 | 52 |
+| `--tests=false` | 18 | 696 | 696 |
+| Default | 37 | 1,608 | 1,120 |
+| `--enable=gocritic,revive,goconst,gocyclo` | 130 | 6,461 | 3,578 |
+| Same linters with `--max-issues-per-linter=0 --max-same-issues=0` | 513 | 24,168 | 6,703 |
+
+The first three runs kept native output. SHK requires a 20% byte reduction after serialization, including the final newline. The selected findings can vary between capped runs.
 
 ### Swift build diagnostics
 

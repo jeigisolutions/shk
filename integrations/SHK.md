@@ -9,6 +9,7 @@ Prefix **only** supported commands with `shk` (do not wrap `cat`, `sed`, `rg`, `
 ```bash
 shk cargo check | build | clippy | doc | test | nextest run | fmt --check | deny check
 shk go test | build
+shk golangci-lint run
 shk git status | log | merge
 shk pytest | python -m pytest | uv run pytest
 shk ruff check | pyright | basedpyright
@@ -28,6 +29,7 @@ shk gh pr checks | run view
 - Keep shell assignments before SHK (`CI=1 shk cargo --offline test`). The hook understands quoted paths, a single leading `cd … &&`, Python and JS runners, and `xcrun`. Pipelines, redirections and explicit Cargo message formats stay native.
 - `tsc --noEmit` stays silent on success. SHK groups repeated errors when the JSON saves at least 20% in bytes. Otherwise it preserves native output.
 - Clean `cargo fmt --check`, `go build` and `eslint` runs are silent. Check their exit code. Other clean diagnostic commands print `OK`. Warnings, failures and test totals use JSON. Use `--pretty` for JSON on clean checks too.
+- For `golangci-lint run`, clean and short reports stay native. In grouped JSON, read each issue using `cols`. Locations start with the zero-based index into `files`, line and column, followed by any range or suggested fixes.
 - Go diagnostics omit the leading `./` or `.\` from relative paths. Parent directories and absolute paths are preserved.
 - Passing tests report `passed` and any other nonzero counts. Use `--pretty` for `totals` and duration.
 - Read `git log` and Ruff rows using `cols`. Top-level `author`, `date` or `file` applies to every row.

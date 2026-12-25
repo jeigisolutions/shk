@@ -9,6 +9,7 @@ mod hook;
 mod init;
 mod js;
 mod kubectl;
+mod lint;
 mod python;
 mod schema;
 mod terraform;
@@ -16,9 +17,9 @@ mod util;
 mod xcode;
 
 use std::env;
-use std::process::{Command, ExitCode, Stdio};
+use std::process::ExitCode;
 
-use crate::util::unwrap_env_prefix;
+use crate::util::{passthrough, unwrap_env_prefix};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -41,26 +42,6 @@ SUPPORTED (compact JSON, `OK` for clean checks, silent for clean ESLint, rustfmt
 OTHER COMMANDS:
   Passed through transparently with original stdout/stderr and exit code."
     );
-}
-
-fn passthrough(program: &str, env_vars: &[(String, String)], args: &[String]) -> i32 {
-    let mut cmd = Command::new(program);
-    for (k, v) in env_vars {
-        cmd.env(k, v);
-    }
-    match cmd
-        .args(args)
-        .stdin(Stdio::inherit())
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .status()
-    {
-        Ok(status) => status.code().unwrap_or(1),
-        Err(err) => {
-            eprintln!("shk: failed to execute `{program}`: {err}");
-            127
-        }
-    }
 }
 
 fn main() -> ExitCode {

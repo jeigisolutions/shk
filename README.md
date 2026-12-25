@@ -62,7 +62,7 @@ Six ways to run pytest. **Same structured output.**
 
 The hook leaves pipelines and redirections alone. If you ask for a specific format, such as `cargo check --message-format=json`, you get Cargo’s own output.
 
-✅ **469/469 invocation checks passed**, including cases where the hook should leave the command unchanged. [View the compatibility ledger →](docs/INVOCATIONS.md)
+✅ **480/480 invocation checks passed**, including cases where the hook should leave the command unchanged. [View the compatibility ledger →](docs/INVOCATIONS.md)
 
 ### Example outputs
 
@@ -88,6 +88,7 @@ Prefix any of these commands with `shk`, or [set up your agent](#work-in-your-ag
 |---|---|---|---|
 | **Rust** | `cargo check\|c`, `cargo build\|b`, `cargo clippy`, `cargo doc`, `cargo test\|t`, `cargo nextest run`, `cargo fmt --check`, `cargo deny check` | `VAR=VAL`, `env`, full paths, `cd <dir> && …`, Cargo global options | `--message-format=json`, `--format json`, `libtest` and nextest summaries, rustfmt diffs |
 | **Go** | `go test`, `go build` | `go -C <dir>`, `go test -v`, `go test ./...` | Test and build events from `-json` (Go 1.24+ for builds) |
+| **Go lint** | `golangci-lint run` (v2) | `--tests=false`, `--enable`, issue limits | Groups diagnostics and keeps suggested fixes when JSON saves at least 20% in bytes. Otherwise returns native text. |
 | **Python** | `pytest`, `ruff check`, `pyright`, `basedpyright` | `uv run`, `uvx`, `python -m`, `python3 -m`, `poetry run`, `pipenv run` | `--tb=short -r fE`, `--output-format=json`, `--outputjson` |
 | **JS / TS** | `tsc --noEmit`, `biome lint`, `biome check`, `eslint`, `vitest run`, `jest`, `node --test` | `npx`, `npm exec --`, `pnpm exec`, `yarn`, `yarn run`, `bunx` | TypeScript groups repeated errors when JSON saves at least 20% in bytes. Biome diagnostics and patches, JSON for unlimited runs, ESLint JSON, Vitest/Jest JSON, TAP |
 | **Xcode / Swift** | `xcodebuild build\|test\|build-for-testing\|test-without-building\|analyze\|archive`, `swift build\|test` | `xcrun`, `env VAR=VAL`, full paths | Swift and Clang diagnostics, XCTest and Swift Testing results. SHK counts a Swift source error once even when the build repeats the failure in a summary. |

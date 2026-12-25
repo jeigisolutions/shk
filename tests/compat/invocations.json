@@ -1,5 +1,6 @@
 {
   "commands": [
+    "golangci-lint run ./...",
     "tsc --noEmit",
     "biome lint src",
     "biome check src",
@@ -59,6 +60,7 @@
     "cd app && env A=1 B=2 /opt/bin/"
   ],
   "runners": [
+    "golangci-lint run --tests=false ./...",
     "npx tsc --noEmit",
     "npm exec -- tsc --noEmit",
     "pnpm exec tsc --noEmit",
@@ -208,6 +210,11 @@
     ]
   ],
   "passthrough": [
+    "golangci-lint version",
+    "golangci-lint run --output.json.path=stdout ./...",
+    "golangci-lint run --fix",
+    "golangci-lint run --help",
+    "golangci-lint run --out-format=json",
     "tsc",
     "tsc --noEmit false",
     "tsc --noEmit --pretty false",

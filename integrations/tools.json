@@ -13,6 +13,12 @@
       "binaries": ["go"]
     },
     {
+      "id": "golangci-lint",
+      "label": "golangci-lint",
+      "summary": "run",
+      "binaries": ["golangci-lint"]
+    },
+    {
       "id": "git",
       "label": "git",
       "summary": "status | log | merge",

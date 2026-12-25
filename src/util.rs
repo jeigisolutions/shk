@@ -44,6 +44,26 @@ fn bytes_to_string_lossy_zero_copy(bytes: Vec<u8>) -> String {
     }
 }
 
+pub fn passthrough(program: &str, env_vars: &[(String, String)], args: &[String]) -> i32 {
+    let mut cmd = Command::new(program);
+    for (k, v) in env_vars {
+        cmd.env(k, v);
+    }
+    match cmd
+        .args(args)
+        .stdin(Stdio::inherit())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit())
+        .status()
+    {
+        Ok(status) => status.code().unwrap_or(1),
+        Err(err) => {
+            eprintln!("shk: failed to execute `{program}`: {err}");
+            127
+        }
+    }
+}
+
 pub fn spawn_captured(
     program: &str,
     env_vars: &[(String, String)],

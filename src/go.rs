@@ -86,7 +86,7 @@ impl GoCommand {
                 .stderr
                 .starts_with("flag provided but not defined: -json\n")
         {
-            return crate::passthrough(program, vars, args);
+            return crate::util::passthrough(program, vars, args);
         }
         match parse(&out, self.test) {
             Some(report) if report.is_null() => {
