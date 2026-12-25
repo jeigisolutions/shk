@@ -100,6 +100,18 @@
     ],
     "asset": "golangci-lint-{v}-linux-amd64.tar.gz"
   },
+  "pylint": {
+    "kind": "pypi",
+    "source": "https://pypi.org/pypi/pylint/json",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "pylint",
+      "--version"
+    ],
+    "package": "pylint"
+  },
   "pytest": {
     "kind": "pypi",
     "source": "https://pypi.org/pypi/pytest/json",

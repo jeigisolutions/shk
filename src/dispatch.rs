@@ -30,6 +30,8 @@ struct ToolSpec {
     binaries: Vec<String>,
     #[serde(default)]
     runners: Vec<String>,
+    #[serde(default)]
+    config_files: Vec<String>,
 }
 
 fn registry() -> &'static ToolsRegistry {
@@ -50,7 +52,7 @@ fn spec_matches_program(spec: &ToolSpec, base: &str) -> bool {
 }
 
 pub enum ResolvedCommand {
-    Lint(crate::lint::Linter),
+    Lint(crate::lint::Linter, &'static [String]),
     Go(crate::go::GoCommand),
     Cargo {
         mode: CargoMode,
@@ -100,7 +102,7 @@ impl ResolvedCommand {
         pretty: bool,
     ) -> i32 {
         match self {
-            Self::Lint(cmd) => cmd.run(program, env_vars, args, pretty),
+            Self::Lint(cmd, configs) => cmd.run(program, env_vars, args, pretty, configs),
             Self::Go(cmd) => cmd.run(program, env_vars, args, pretty),
             Self::Cargo { mode, sub_idx } => {
                 run_cargo(program, env_vars, args, mode, sub_idx, pretty)
@@ -130,11 +132,12 @@ impl ResolvedCommand {
 }
 
 fn detect_by_id(
-    id: &str,
+    spec: &'static ToolSpec,
     program: &str,
     args: &[String],
     env_vars: &[(String, String)],
 ) -> Option<ResolvedCommand> {
+    let id = spec.id.as_str();
     let args = if program_basename(program) == "xcrun" {
         let tool = runner_flags(args, 0, &["-sdk", "--sdk", "-toolchain", "--toolchain"])?;
         if args.get(tool)? != id
@@ -150,7 +153,10 @@ fn detect_by_id(
         args
     };
     match id {
-        "golangci-lint" => crate::lint::Linter::golangci(args).map(ResolvedCommand::Lint),
+        "pylint" => crate::lint::Linter::pylint(program, args)
+            .map(|cmd| ResolvedCommand::Lint(cmd, &spec.config_files)),
+        "golangci-lint" => crate::lint::Linter::golangci(args)
+            .map(|cmd| ResolvedCommand::Lint(cmd, &spec.config_files)),
         "go" => crate::go::detect(args, env_vars).map(ResolvedCommand::Go),
         "cargo" => {
             detect_cargo_mode(args).map(|(mode, sub_idx)| ResolvedCommand::Cargo { mode, sub_idx })
@@ -191,7 +197,7 @@ pub fn resolve(
     let base = program_basename(program);
     for spec in &registry().tools {
         if spec_matches_program(spec, base)
-            && let Some(resolved) = detect_by_id(&spec.id, program, args, env_vars)
+            && let Some(resolved) = detect_by_id(spec, program, args, env_vars)
         {
             return Some(resolved);
         }
@@ -227,7 +233,7 @@ mod tests {
     #[test]
     fn tools_json_registry_is_valid_and_all_ids_are_wired() {
         let reg = registry();
-        assert_eq!(reg.tools.len(), 14);
+        assert_eq!(reg.tools.len(), 15);
         let help = format_supported_tools();
         for tool in &reg.tools {
             assert!(help.contains(&tool.label), "missing label {}", tool.label);
@@ -236,6 +242,7 @@ mod tests {
                     tool.id.as_str(),
                     "cargo"
                         | "go"
+                        | "pylint"
                         | "golangci-lint"
                         | "git"
                         | "pytest"

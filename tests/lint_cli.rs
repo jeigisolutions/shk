@@ -19,6 +19,7 @@ fn invoke(args: &[&str], native: &str, data: &str, err: &str, exit: i32) -> Outp
 echo call >> calls
 for arg in "$@"; do
     case "$arg" in
+      --output-format=text,json2:*) report="${arg#*:}" ;;
       --output.json.path=*) report="${arg#*=}" ;;
     esac
 done
@@ -120,4 +121,108 @@ fn golangci_falls_back_on_small_clean_unknown_or_incomplete_reports() {
         invoke(&["--pretty", "golangci-lint", "run"], &large, &full, "", 1).stdout,
         large.as_bytes()
     );
+}
+
+fn pylint_case(n: usize) -> (String, String) {
+    let mut text = "************* Module app\n".to_owned();
+    let mut messages = Vec::new();
+    for line in 1..=n {
+        let msg = "Similar lines in 2 files\n==a:[10:17]\n==b:[2:9]\n    return value";
+        text.push_str(&format!("app.py:{line}:0: R0801: {msg} (duplicate-code)\n"));
+        messages.push(
+            json!({"type":"refactor","module":"app","symbol":"duplicate-code",
+            "message":msg,"messageId":"R0801","path":"app.py","line":line,"column":0,
+            "endLine":line+7,"endColumn":16}),
+        );
+    }
+    text.push_str("\n--------------------\nYour code has been rated at 5.00/10 (previous run: 6.00/10, -1.00) -- below fail-under threshold (9)\n\n");
+    (text, json!({"messages":messages}).to_string())
+}
+
+#[test]
+fn pylint_keeps_multiline_diagnostics_ranges_rating_and_bitmask() {
+    let (native, report) = pylint_case(12);
+    for args in [
+        &["pylint", "app.py"][..],
+        &["python3", "-m", "pylint", "app.py"],
+        &[
+            "uv",
+            "run",
+            "--no-project",
+            "python",
+            "-m",
+            "pylint",
+            "app.py",
+        ],
+    ] {
+        let out = invoke(args, &native, &report, "", 30);
+        let value: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(value["count"], 12);
+        assert_eq!(value["issues"][0][0], "R0801");
+        assert_eq!(
+            value["issues"][0][3],
+            "Similar lines in 2 files\n==a:[10:17]\n==b:[2:9]\n    return value"
+        );
+        assert_eq!(value["issues"][0][4][11], json!([0, 12, 0, 19, 16]));
+        assert_eq!(
+            value["rating"],
+            native
+                .lines()
+                .find(|line| line.starts_with("Your code"))
+                .unwrap()
+        );
+    }
+}
+
+#[test]
+fn pylint_preserves_silence_short_results_and_unaccounted_text() {
+    let cmd = &["pylint", "app.py"];
+    let (short, one) = pylint_case(1);
+    let (native, report) = pylint_case(12);
+    for (text, data, exit) in [
+        ("", "{\"messages\":[]}", 0),
+        (short.as_str(), one.as_str(), 8),
+        (&native, &one, 8),
+        (&native, "not a report", 32),
+        (
+            &format!("{native}additional plugin information\n"),
+            &report,
+            8,
+        ),
+    ] {
+        assert_eq!(invoke(cmd, text, data, "", exit).stdout, text.as_bytes());
+    }
+}
+
+#[test]
+fn configured_reporters_keep_the_original_arguments() {
+    for (name, file, settings, argument) in [
+        (
+            "pylint",
+            ".pylintrc",
+            "[REPORTS]\noutput-format=json\n",
+            "app.py",
+        ),
+        (
+            "golangci-lint",
+            ".golangci.yml",
+            "output:\n  formats:\n    json:\n      path: stdout\n",
+            "run",
+        ),
+    ] {
+        let dir = std::env::temp_dir().join(format!("shk-config-{name}-{}", std::process::id()));
+        fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+        let tool = dir.join(name);
+        fs::write(&tool, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n").unwrap();
+        fs::set_permissions(&tool, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::write(dir.join(file), settings).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_shk"))
+            .current_dir(&dir)
+            .arg(tool)
+            .arg(argument)
+            .output()
+            .unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(out.stdout, format!("{argument}\n").as_bytes());
+    }
 }

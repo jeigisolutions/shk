@@ -31,7 +31,7 @@ Each measurement includes starting the release binary, sending the hook payload 
 | `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
 | `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
 
-The [invocation matrix](../tests/compat/invocations.json) covers 383 rewrites and 97 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+The [invocation matrix](../tests/compat/invocations.json) covers 398 rewrites and 105 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
 
 ## Additional adapter benchmarks
 
@@ -67,6 +67,19 @@ On [chi v5.5.0](https://github.com/go-chi/chi/tree/v5.5.0), golangci-lint 2.16.0
 | Same linters with `--max-issues-per-linter=0 --max-same-issues=0` | 513 | 24,168 | 6,703 |
 
 The first three runs kept native output. SHK requires a 20% byte reduction after serialization, including the final newline. The selected findings can vary between capped runs.
+
+### Pylint
+
+Pylint 4.2.1 checked [HTTPX](https://github.com/encode/httpx/tree/e347fb5e93b91f7cf63a575f595f33db8d90fe20) with Python 3.13.11. The counts use `o200k_base` on native output and SHK output from the same run. SHK preserves each rule ID, symbol, category, message and reported location, including multiline duplicate-code reports.
+
+| Command | Findings | Native | SHK | Exit |
+|---|---:|---:|---:|---:|
+| `pylint -E httpx/_urls.py` | 0 | 0 | 0 | 0 |
+| `pylint -E httpx` | 1 | 45 | 45 | 2 |
+| `pylint --disable=all --enable=W httpx` | 51 | 1,718 | 1,421 | 4 |
+| `pylint httpx` | 343 | 11,451 | 7,794 | 30 |
+
+The warnings-only run went from 6,035 to 4,304 bytes. The 20% threshold measures serialized bytes, so token savings can differ. The full run kept the rating, comparison with the previous run and failure threshold.
 
 ### Swift build diagnostics
 

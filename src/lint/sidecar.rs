@@ -3,6 +3,7 @@ use crate::util::MAX_CAPTURE_BYTES;
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
+
 pub(super) struct ReportFile(pub(super) PathBuf);
 
 impl ReportFile {
@@ -39,7 +40,7 @@ impl Drop for ReportFile {
 }
 
 // Avoid replacing a configured reporter. A false positive just leaves output native.
-pub(super) fn configured_output(files: &[&str], marker: &str, vars: &[(String, String)]) -> bool {
+pub(super) fn configured_output(files: &[String], marker: &str, vars: &[(String, String)]) -> bool {
     let Ok(cwd) = std::env::current_dir() else {
         return true;
     };
@@ -55,4 +56,10 @@ pub(super) fn configured_output(files: &[&str], marker: &str, vars: &[(String, S
             path.is_file() && fs::read_to_string(path).map_or(true, |text| text.contains(marker))
         })
     })
+}
+
+pub(super) fn has_pylint_config(files: &[String], vars: &[(String, String)]) -> bool {
+    vars.iter().any(|(key, _)| key == "PYLINTRC")
+        || std::env::var_os("PYLINTRC").is_some()
+        || configured_output(files, "output-format", vars)
 }

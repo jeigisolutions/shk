@@ -118,6 +118,38 @@
   },
   "cases": [
     {
+      "id": "pylint",
+      "tool": "pylint",
+      "fixture": "python",
+      "cmd": [
+        "pylint",
+        "--disable=all",
+        "--enable=undefined-variable",
+        "--score=no",
+        "--persistent=no",
+        "price.py"
+      ],
+      "pass": {
+        "shape": "silent"
+      },
+      "failExit": 2,
+      "fail": {
+        "shape": "json",
+        "contains": [
+          "price.py",
+          "E0602",
+          "undefined-variable",
+          "missing_price"
+        ],
+        "equals": {
+          "count": 8
+        },
+        "files": {
+          "price.py": "print(missing_price)\nprint(missing_price)\nprint(missing_price)\nprint(missing_price)\nprint(missing_price)\nprint(missing_price)\nprint(missing_price)\nprint(missing_price)\n"
+        }
+      }
+    },
+    {
       "id": "golangci-lint",
       "tool": "golangci-lint",
       "fixture": "go",

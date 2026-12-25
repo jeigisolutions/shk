@@ -16,6 +16,7 @@
       "id": "golangci-lint",
       "label": "golangci-lint",
       "summary": "run",
+      "config_files": [".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"],
       "binaries": ["golangci-lint"]
     },
     {
@@ -29,6 +30,14 @@
       "label": "pytest",
       "summary": "pytest | python -m pytest | uv run pytest",
       "binaries": ["pytest"],
+      "runners": ["uv", "uvx", "poetry", "pipenv", "python", "python3"]
+    },
+    {
+      "id": "pylint",
+      "label": "pylint",
+      "summary": "pylint | python -m pylint | uv run pylint",
+      "config_files": ["pylintrc", ".pylintrc", "pylintrc.toml", ".pylintrc.toml", "pyproject.toml", "setup.cfg", "tox.ini", ".config/pylintrc"],
+      "binaries": ["pylint"],
       "runners": ["uv", "uvx", "poetry", "pipenv", "python", "python3"]
     },
     {

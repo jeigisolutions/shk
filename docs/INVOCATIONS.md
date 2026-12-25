@@ -1,13 +1,13 @@
 # Invocation compatibility ledger
 
-**480 of 480 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
+**503 of 503 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
 
 ## How to read the ledger
 
 - **Wrap** means the hook inserts `shk` while preserving the original arguments, quoting and shell assignments. The observed command shows the executable as `shk` for readability.
 - **Keep** means the hook leaves the original command unchanged. Examples include pipelines, explicitly requested formats and commands already wrapped by SHK.
 
-The [test matrix](../tests/compat/invocations.json) combines 51 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
+The [test matrix](../tests/compat/invocations.json) combines 52 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
 Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [release checks](RELEASE.md).
 
@@ -15,7 +15,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 
 | Ecosystem | Passed |
 |---|---:|
-| [Python](#python) | 86/86 |
+| [Python](#python) | 109/109 |
 | [Go](#go) | 34/34 |
 | [Rust](#rust) | 93/93 |
 | [JavaScript and TypeScript](#javascript-and-typescript) | 110/110 |
@@ -26,7 +26,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Terraform and OpenTofu](#terraform-and-opentofu) | 32/32 |
 | [Kubernetes](#kubernetes) | 18/18 |
 | [Ansible](#ansible) | 9/9 |
-| **Total** | **480/480** |
+| **Total** | **503/503** |
 
 ## Python
 
@@ -118,6 +118,29 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | `.venv/bin/pytest --help` | Keep | Unchanged |
 | `uv run --with-editable` | Keep | Unchanged |
 | `uv run -m pytest` | Keep | Unchanged |
+| `pylint src` | Wrap | `shk pylint src` |
+| `env CI=1 pylint src` | Wrap | `shk env CI=1 pylint src` |
+| `/opt/bin/pylint src` | Wrap | `shk /opt/bin/pylint src` |
+| `cd app && pylint src` | Wrap | `cd app && shk pylint src` |
+| `cd app && env A=1 B=2 /opt/bin/pylint src` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/pylint src` |
+| `uv run pylint src` | Wrap | `shk uv run pylint src` |
+| `uv run --with pylint pylint src` | Wrap | `shk uv run --with pylint pylint src` |
+| `uv run python -m pylint src` | Wrap | `shk uv run python -m pylint src` |
+| `python -m pylint src` | Wrap | `shk python -m pylint src` |
+| `python3 -m pylint src` | Wrap | `shk python3 -m pylint src` |
+| `/path/.venv/bin/python3.12 -m pylint src` | Wrap | `shk /path/.venv/bin/python3.12 -m pylint src` |
+| `poetry run pylint app` | Wrap | `shk poetry run pylint app` |
+| `pipenv run pylint src` | Wrap | `shk pipenv run pylint src` |
+| `uvx pylint src` | Wrap | `shk uvx pylint src` |
+| `pylint -E src` | Wrap | `shk pylint -E src` |
+| `pylint -f json src` | Keep | Unchanged |
+| `pylint --output-format=json2 src` | Keep | Unchanged |
+| `uv run pylint -o lint.txt src` | Keep | Unchanged |
+| `python -m pylint --help` | Keep | Unchanged |
+| `pylint --version` | Keep | Unchanged |
+| `pylint --reports=y src` | Keep | Unchanged |
+| `pylint --from-stdin a.py` | Keep | Unchanged |
+| `pylint --list-msgs` | Keep | Unchanged |
 
 ## Go
 
