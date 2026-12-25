@@ -4,7 +4,8 @@ mod golangci;
 mod groups;
 mod pylint;
 mod sidecar;
-use sidecar::{ReportFile, configured_output};
+use crate::report::{ReportFile, worthwhile};
+use sidecar::configured_output;
 
 use crate::schema::to_json;
 use crate::util::{insert_flags_at, spawn_captured};
@@ -63,7 +64,7 @@ impl Linter {
         if configured {
             return crate::util::passthrough(program, vars, args);
         }
-        let Some(file) = ReportFile::new() else {
+        let Some(file) = ReportFile::new("report.json") else {
             return crate::util::passthrough(program, vars, args);
         };
         let Some(dual) = self.args(args, &file) else {
@@ -110,11 +111,6 @@ impl Linter {
         eprint!("{}", captured.stderr);
         captured.exit_code
     }
-}
-
-// Measure exactly what will be written, including the final newline and pretty printing.
-fn worthwhile(native: usize, grouped: usize) -> bool {
-    native > 0 && grouped <= native - native.div_ceil(5)
 }
 
 #[cfg(test)]

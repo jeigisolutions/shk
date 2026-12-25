@@ -1,13 +1,13 @@
 # Invocation compatibility ledger
 
-**503 of 503 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
+**518 of 518 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
 
 ## How to read the ledger
 
 - **Wrap** means the hook inserts `shk` while preserving the original arguments, quoting and shell assignments. The observed command shows the executable as `shk` for readability.
 - **Keep** means the hook leaves the original command unchanged. Examples include pipelines, explicitly requested formats and commands already wrapped by SHK.
 
-The [test matrix](../tests/compat/invocations.json) combines 52 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
+The [test matrix](../tests/compat/invocations.json) combines 53 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
 Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [release checks](RELEASE.md).
 
@@ -15,6 +15,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 
 | Ecosystem | Passed |
 |---|---:|
+| [CTest](#ctest) | 15/15 |
 | [Python](#python) | 109/109 |
 | [Go](#go) | 34/34 |
 | [Rust](#rust) | 93/93 |
@@ -26,7 +27,27 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Terraform and OpenTofu](#terraform-and-opentofu) | 32/32 |
 | [Kubernetes](#kubernetes) | 18/18 |
 | [Ansible](#ansible) | 9/9 |
-| **Total** | **503/503** |
+| **Total** | **518/518** |
+
+## CTest
+
+| Invocation | Expected | Observed |
+|---|---|---|
+| `ctest` | Wrap | `shk ctest` |
+| `env CI=1 ctest` | Wrap | `shk env CI=1 ctest` |
+| `/opt/bin/ctest` | Wrap | `shk /opt/bin/ctest` |
+| `cd app && ctest` | Wrap | `cd app && shk ctest` |
+| `cd app && env A=1 B=2 /opt/bin/ctest` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/ctest` |
+| `ctest --test-dir build --output-on-failure` | Wrap | `shk ctest --test-dir build --output-on-failure` |
+| `ctest -j4 -R unit` | Wrap | `shk ctest -j4 -R unit` |
+| `ctest -C Release` | Wrap | `shk ctest -C Release` |
+| `ctest -N` | Keep | `ctest -N` |
+| `ctest -V` | Keep | `ctest -V` |
+| `ctest --show-only=json-v1` | Keep | `ctest --show-only=json-v1` |
+| `ctest --output-junit report.xml` | Keep | `ctest --output-junit report.xml` |
+| `ctest --help` | Keep | `ctest --help` |
+| `ctest -S script.cmake` | Keep | `ctest -S script.cmake` |
+| `ctest --version` | Keep | `ctest --version` |
 
 ## Python
 

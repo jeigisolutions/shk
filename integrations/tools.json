@@ -1,6 +1,14 @@
 {
   "tools": [
     {
+      "id": "ctest",
+      "label": "ctest",
+      "summary": "CTest test runs",
+      "binaries": [
+        "ctest"
+      ]
+    },
+    {
       "id": "cargo",
       "label": "cargo",
       "summary": "check | c | build | b | clippy | doc | test | t | fmt --check | deny check | nextest run",

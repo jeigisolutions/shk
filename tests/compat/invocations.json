@@ -1,5 +1,6 @@
 {
   "commands": [
+    "ctest",
     "pylint src",
     "golangci-lint run ./...",
     "tsc --noEmit",
@@ -61,6 +62,9 @@
     "cd app && env A=1 B=2 /opt/bin/"
   ],
   "runners": [
+    "ctest --test-dir build --output-on-failure",
+    "ctest -j4 -R unit",
+    "ctest -C Release",
     "uv run pylint src",
     "uv run --with pylint pylint src",
     "uv run python -m pylint src",
@@ -221,6 +225,13 @@
     ]
   ],
   "passthrough": [
+    "ctest -N",
+    "ctest -V",
+    "ctest --show-only=json-v1",
+    "ctest --output-junit report.xml",
+    "ctest --help",
+    "ctest -S script.cmake",
+    "ctest --version",
     "pylint -f json src",
     "pylint --output-format=json2 src",
     "uv run pylint -o lint.txt src",

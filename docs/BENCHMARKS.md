@@ -31,7 +31,7 @@ Each measurement includes starting the release binary, sending the hook payload 
 | `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
 | `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
 
-The [invocation matrix](../tests/compat/invocations.json) covers 398 rewrites and 105 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+The [invocation matrix](../tests/compat/invocations.json) covers 406 rewrites and 112 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
 
 ## Additional adapter benchmarks
 
@@ -350,3 +350,14 @@ Toolchain: Colima Docker + `kubectl v1.35.0` against live `k3s v1.33.4+k3s1`
 | `kubectl apply -f manifest.yaml` *(unchanged)* | **shk** | 0 | **1** | **32** | **8** | **-65.2%** |
 | `kubectl rollout status deploy/shk-demo` | raw | 0 | 2 | 140 | 35 | — |
 | `kubectl rollout status deploy/shk-demo` | **shk** | 0 | **1** | **96** | **24** | **-31.4%** |
+
+### CTest
+
+[fmt 11.2.0](https://github.com/fmtlib/fmt/tree/11.2.0) ran with CTest 4.2.3 and `ctest --test-dir build --output-on-failure`. Counts use `o200k_base` on stdout and stderr including newlines.
+
+| Run | Native | SHK | Exit |
+|---|---:|---:|---:|
+| 21 tests passed | 708 | 5 | 0 |
+| One failing test | 1,204 | 535 | 8 |
+
+Changing the expected 42 to 41 in `test/args-test.cc:19` broke `args_test.basic`. SHK kept the full failed test output from CTest’s JUnit report and the original stderr. Explicit reports, verbose runs and incomplete results stay native.

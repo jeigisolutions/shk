@@ -1,5 +1,10 @@
 {
   "fixtures": {
+    "ctest": {
+      "files": {
+        "CTestTestfile.cmake": "add_test(price \"/usr/bin/true\")\n"
+      }
+    },
     "rust": {
       "files": {
         "Cargo.toml": "[package]\nname=\"probe\"\nversion=\"0.1.0\"\nedition=\"2021\"\nlicense=\"MIT\"\n",
@@ -117,6 +122,34 @@
     }
   },
   "cases": [
+    {
+      "id": "ctest",
+      "tool": "ctest",
+      "fixture": "ctest",
+      "cmd": [
+        "ctest",
+        "--output-on-failure"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "files": {
+          "CTestTestfile.cmake": "add_test(price \"/bin/sh\" \"-c\" \"echo price-mismatch && exit 1\")\n"
+        },
+        "shape": "json",
+        "equals": {
+          "failed": 1,
+          "failures.0.test": "price"
+        },
+        "contains": [
+          "price-mismatch"
+        ]
+      }
+    },
     {
       "id": "pylint",
       "tool": "pylint",
