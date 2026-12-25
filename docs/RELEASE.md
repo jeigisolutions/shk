@@ -18,7 +18,7 @@ The [tool registry](../tests/compat/release_tools.json) defines the stable sourc
 | Lane | Provisioning and checks |
 |---|---|
 | Linux | Released Rust components, Cargo plugins, Git, Go, Node, npm packages, Python packages, GitHub CLI, Docker CLI and plugins, Terraform, OpenTofu and kubectl. Docker uses the runner's daemon. |
-| macOS | Match Apple's latest stable Xcode build and the Swift release feed against installed licensed toolchains. Select Xcode only for child processes. If the required build is absent, use a runner with that build installed. No login or system-wide toolchain switch occurs. |
+| macOS | Use the `xcode-27` runner. Match Apple's latest stable Xcode build and the Swift release feed against installed licensed toolchains. Select Xcode only for child processes. If the required build is absent, use a runner with that build installed. No login or system-wide toolchain switch occurs. |
 | Windows | Download the Windows Go archive and run the test, compiler and standard library cases. |
 
 Each lane resolves stable versions once per preparation. npm installs from a complete lock with lifecycle scripts disabled. Python installs hashed wheels. Archive downloads use published digests when available and record SHA-256 at preparation for comparison on subsequent runs. Rust uses the versioned distribution manifest and component hashes. The runner checks installed versions before invoking fixtures.

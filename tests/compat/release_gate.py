@@ -116,7 +116,7 @@ def conditions(lane):
         "runner": {
             "linux": "ubuntu-24.04",
             "windows": "windows-2025",
-            "macos": "macos-latest",
+            "macos": "xcode-27",
         }[lane],
         "locale": "en_US.UTF-8" if lane == "macos" else "C.UTF-8",
         "timezone": "UTC",
