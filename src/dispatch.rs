@@ -12,7 +12,7 @@ use crate::kubectl::{KubectlMode, detect_kubectl_mode, run_kubectl};
 use crate::python::pytest::{detect_pytest_insert_idx, run_pytest};
 use crate::python::{PythonCheckMode, detect_python_check, run_python_check};
 use crate::terraform::{TerraformMode, detect_terraform_mode, run_terraform};
-use crate::util::{is_python_bin, program_basename};
+use crate::util::{is_python_bin, program_basename, runner_flags};
 use crate::xcode::{XcodeMode, detect_swift_mode, detect_xcode_mode, run_xcodebuild};
 
 const TOOLS_JSON: &str = include_str!("../integrations/tools.json");
@@ -131,6 +131,20 @@ fn detect_by_id(
     args: &[String],
     env_vars: &[(String, String)],
 ) -> Option<ResolvedCommand> {
+    let args = if program_basename(program) == "xcrun" {
+        let tool = runner_flags(args, 0, &["-sdk", "--sdk", "-toolchain", "--toolchain"])?;
+        if args.get(tool)? != id
+            || args[..tool].iter().any(|a| {
+                a.trim_start_matches('-').starts_with("show-sdk-")
+                    || matches!(a.as_str(), "-f" | "--find" | "-h" | "-help" | "-version")
+            })
+        {
+            return None;
+        }
+        &args[tool + 1..]
+    } else {
+        args
+    };
     match id {
         "cargo" => {
             detect_cargo_mode(args).map(|(mode, sub_idx)| ResolvedCommand::Cargo { mode, sub_idx })

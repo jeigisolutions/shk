@@ -25,12 +25,31 @@ pub fn detect_cargo_mode(args: &[String]) -> Option<(CargoMode, usize)> {
     if has_help_flag(args) {
         return None;
     }
-    // Find subcommand index, skipping an optional `+toolchain` prefix.
-    let sub_idx = args
-        .first()
-        .map(|a| if a.starts_with('+') { 1 } else { 0 })?;
+    let mut sub_idx = usize::from(args.first()?.starts_with('+'));
+    while let Some(flag) = args.get(sub_idx) {
+        match flag.as_str() {
+            "-q" | "--quiet" | "-v" | "-vv" | "--verbose" | "--offline" | "--locked"
+            | "--frozen" => sub_idx += 1,
+            "--color" | "--config" | "-Z" | "-C" => sub_idx += 2,
+            value if value.starts_with("--color=") || value.starts_with("--config=") => {
+                sub_idx += 1
+            }
+            _ => break,
+        }
+    }
+    // Respect an explicitly requested Cargo stream, including non-JSON formats.
+    if cargo_format_requested(args) {
+        return None;
+    }
     let sub = args.get(sub_idx)?.as_str();
     let rest = &args[sub_idx + 1..];
+    if matches!(sub, "test" | "t" | "fmt")
+        && rest
+            .iter()
+            .any(|arg| arg == "--format" || arg.starts_with("--format="))
+    {
+        return None;
+    }
     let mode = match sub {
         "check" | "c" | "build" | "b" | "clippy" | "doc" => CargoMode::Check,
         "test" | "t" => CargoMode::Test,
@@ -54,30 +73,21 @@ pub fn detect_cargo_mode(args: &[String]) -> Option<(CargoMode, usize)> {
                 return None;
             }
         }
-        "nextest" => {
-            if rest.iter().any(|a| a == "run")
-                && !rest
-                    .iter()
-                    .any(|a| a == "--message-format" || a.starts_with("--message-format="))
-            {
-                CargoMode::NextestRun
-            } else {
-                return None;
-            }
-        }
+        "nextest" if rest.iter().any(|a| a == "run") => CargoMode::NextestRun,
         _ => return None,
     };
     Some((mode, sub_idx))
 }
 
-/// Injects `--message-format=json` right after the cargo subcommand unless already provided
-/// before `--`.
-pub fn build_cargo_args(args: &[String], sub_idx: usize) -> Vec<String> {
-    let double_dash = args.iter().position(|a| a == "--").unwrap_or(args.len());
-    let has_message_format = args[..double_dash]
-        .iter()
-        .any(|a| a == "--message-format" || a.starts_with("--message-format="));
+fn cargo_format_requested(args: &[String]) -> bool {
+    args.iter()
+        .take_while(|a| a.as_str() != "--")
+        .any(|a| a == "--message-format" || a.starts_with("--message-format="))
+}
 
+/// Inject Cargo JSON only when the caller has not chosen an output format.
+pub fn build_cargo_args(args: &[String], sub_idx: usize) -> Vec<String> {
+    let has_message_format = cargo_format_requested(args);
     let mut out = Vec::with_capacity(args.len() + 1);
     for (i, arg) in args.iter().enumerate() {
         out.push(arg.clone());

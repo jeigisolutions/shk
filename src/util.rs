@@ -191,45 +191,107 @@ pub fn skip_leading_flags(args: &[String], value_flags: &[&str]) -> usize {
     i
 }
 
-/// Resolves a direct binary, `python -m <tool>`, `uv run [flags] <tool>`, or
-/// `uv run [flags] python -m <tool>` matching `tools`.
-/// Returns `(matched_tool, tool_args_start_idx)`.
+/// Locate the executable inside a supported Python runner. Indices always
+/// refer to the original argv so the caller can forward every runner option.
 pub fn unwrap_python_runner<'a>(
     program: &'a str,
     args: &'a [String],
     tools: &[&str],
 ) -> Option<(&'a str, usize)> {
     let base = program_basename(program);
-    if tools.contains(&base) {
-        return Some((base, 0));
-    }
-    if is_python_bin(base) {
-        if args.len() >= 2 && args[0] == "-m" {
-            let m = args[1].as_str();
-            if tools.contains(&m) {
-                return Some((m, 2));
+    let runner = match base {
+        "uv" => {
+            let sub = runner_flags(
+                args,
+                0,
+                &["--directory", "--project", "--config-file", "--cache-dir"],
+            )?;
+            if args.get(sub)? != "run" {
+                return None;
             }
+            Some(runner_flags(
+                args,
+                sub + 1,
+                &[
+                    "--python",
+                    "-p",
+                    "--with",
+                    "-w",
+                    "--with-requirements",
+                    "--with-editable",
+                    "--directory",
+                    "--project",
+                    "--package",
+                    "--group",
+                    "--no-group",
+                    "--only-group",
+                    "--extra",
+                    "--no-extra",
+                    "--env-file",
+                    "--config-file",
+                    "--index",
+                    "--default-index",
+                    "--index-url",
+                    "--extra-index-url",
+                    "--cache-dir",
+                ],
+            )?)
         }
+        "poetry" | "pipenv" if args.first()? == "run" => Some(1),
+        "uvx" => Some(runner_flags(
+            args,
+            0,
+            &["--from", "--with", "--python", "-p"],
+        )?),
+        _ => None,
+    };
+    let (target, mut i) = match runner {
+        None => (base, 0),
+        Some(i) => (program_basename(args.get(i)?), i + 1),
+    };
+    if tools.contains(&target) {
+        return Some((target, i));
+    }
+    if !is_python_bin(target) {
         return None;
     }
-    if base == "uv" && args.first().map(String::as_str) == Some("run") {
-        let i = skip_uv_run_flags(args);
-        let target = program_basename(args.get(i)?);
-        if tools.contains(&target) {
-            return Some((target, i + 1));
-        }
-        if is_python_bin(target) && args.get(i + 1).map(String::as_str) == Some("-m") {
-            let m = args.get(i + 2)?.as_str();
-            if tools.contains(&m) {
-                return Some((m, i + 3));
+    loop {
+        match args.get(i)?.as_str() {
+            "-m" => {
+                let module = args.get(i + 1)?.as_str();
+                return tools.contains(&module).then_some((module, i + 2));
             }
+            "-X" | "-W" | "--check-hash-based-pycs" => i += 2,
+            "-B" | "-E" | "-I" | "-O" | "-OO" | "-s" | "-S" | "-u" | "-q" | "-P" => i += 1,
+            arg if arg.starts_with("-X") || arg.starts_with("-W") => i += 1,
+            _ => return None,
         }
     }
-    None
 }
 
-/// Resolves a direct binary or JS runner (`npx`, `bunx`, `pnpm exec|dlx`, `yarn`)
-/// matching `tools`. Returns `(matched_tool, tool_args_start_idx)`.
+/// Stop at the command boundary. Never search arbitrary script bodies or
+/// option values for a recognizable tool name.
+pub fn runner_flags(args: &[String], mut i: usize, takes_value: &[&str]) -> Option<usize> {
+    while let Some(arg) = args.get(i) {
+        match arg.as_str() {
+            "--" => return Some(i + 1),
+            flag if takes_value.contains(&flag) => i += 2,
+            "-h" | "--help" | "--version" | "-c" | "--call" | "--script" | "--module" | "-m"
+            | "--show" | "--show-sdk-path" => return None,
+            flag if flag.starts_with("--call=")
+                || flag.starts_with("--script=")
+                || flag.starts_with("--module=") =>
+            {
+                return None;
+            }
+            flag if flag.starts_with('-') => i += 1,
+            _ => break,
+        }
+    }
+    (i < args.len()).then_some(i)
+}
+
+/// Resolve the tool after the package manager without altering its argv.
 pub fn unwrap_js_runner<'a>(
     program: &'a str,
     args: &'a [String],
@@ -239,33 +301,47 @@ pub fn unwrap_js_runner<'a>(
     if tools.contains(&base) {
         return Some((base, 0));
     }
-    if matches!(base, "npx" | "bunx") {
-        let mut i = 0;
-        while i < args.len() && args[i].starts_with('-') {
-            if matches!(args[i].as_str(), "-p" | "--package") {
-                i += 2;
-            } else {
-                i += 1;
+    let i = match base {
+        "npx" | "bunx" => runner_flags(args, 0, &["-p", "--package", "--cache", "--registry"])?,
+        "npm" => {
+            let sub = runner_flags(args, 0, &["--workspace", "-w", "--prefix"])?;
+            if !matches!(args.get(sub)?.as_str(), "exec" | "x") {
+                return None;
+            }
+            // Without --, npm may consume the injected reporter flags itself.
+            let i = runner_flags(args, sub + 1, &["--package", "-p", "--workspace", "-w"])?;
+            if args.get(i - 1)? != "--" {
+                return None;
+            }
+            i
+        }
+        "pnpm" | "yarn" => {
+            let sub = runner_flags(
+                args,
+                0,
+                &[
+                    "--filter",
+                    "-F",
+                    "--dir",
+                    "-C",
+                    "--cwd",
+                    "--workspace-root-dir",
+                ],
+            )?;
+            match (base, args.get(sub)?.as_str()) {
+                ("pnpm", "exec" | "dlx") => runner_flags(args, sub + 1, &["--package"])?,
+                ("yarn", "run") => sub + 1,
+                _ => sub,
             }
         }
-        let target = program_basename(args.get(i)?);
-        if tools.contains(&target) {
-            return Some((target, i + 1));
-        }
-    } else if base == "pnpm" {
-        let sub = args.first()?.as_str();
-        let idx = if matches!(sub, "exec" | "dlx") { 1 } else { 0 };
-        let target = program_basename(args.get(idx)?);
-        if tools.contains(&target) {
-            return Some((target, idx + 1));
-        }
-    } else if base == "yarn" {
-        let target = program_basename(args.first()?);
-        if tools.contains(&target) {
-            return Some((target, 1));
-        }
-    }
-    None
+        _ => return None,
+    };
+    let target = program_basename(args.get(i)?);
+    let name = match target.split_once('@') {
+        Some((tool, version)) if !version.is_empty() && !tool.is_empty() => tool,
+        _ => target,
+    };
+    tools.contains(&name).then_some((name, i + 1))
 }
 
 pub fn relativize(path: &str, cwd: Option<&Path>) -> String {
@@ -385,75 +461,40 @@ pub fn is_python_bin(base: &str) -> bool {
             .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit()))
 }
 
-/// Skips flags belonging to `uv run` (starting at index 1) and returns the index
-/// of the target command token.
-pub fn skip_uv_run_flags(args: &[String]) -> usize {
-    let mut i = 1;
-    while i < args.len() {
-        let a = args[i].as_str();
-        if a == "--" {
-            return i + 1;
-        }
-        if matches!(
-            a,
-            "--python"
-                | "-p"
-                | "--with"
-                | "--with-requirements"
-                | "--directory"
-                | "--project"
-                | "--package"
-                | "--group"
-                | "--extra"
-                | "--env-file"
-        ) {
-            i += 2;
-        } else if a.starts_with('-') {
-            i += 1;
+pub fn is_assignment(word: &str) -> bool {
+    let Some((key, _)) = word.split_once('=') else {
+        return false;
+    };
+    !key.is_empty()
+        && !key.as_bytes()[0].is_ascii_digit()
+        && key.bytes().all(|c| c == b'_' || c.is_ascii_alphanumeric())
+}
+
+/// Leave env options with side effects (e.g. -i, -C, -u) to the real executable.
+pub fn unwrap_env_prefix(tokens: &[String]) -> (Vec<(String, String)>, &[String]) {
+    let mut vars = Vec::new();
+    let mut rest = tokens;
+    let mut seen_env = false;
+    while let Some((word, tail)) = rest.split_first() {
+        if !seen_env && program_basename(word) == "env" {
+            seen_env = true;
+            rest = if tail.first().is_some_and(|s| s == "--") {
+                &tail[1..]
+            } else {
+                tail
+            };
+        } else if is_assignment(word) {
+            let (key, value) = word.split_once('=').unwrap();
+            vars.push((key.to_owned(), value.to_owned()));
+            rest = tail;
         } else {
             break;
         }
     }
-    i
-}
-
-/// Unwraps optional leading `env VAR=VAL ...` prefixes so commands like
-/// `shk env CARGO_TARGET_DIR=/tmp/t /Users/.../.cargo/bin/cargo check`
-/// still route to the right reducer while preserving exact env vars and binary path.
-pub fn unwrap_env_prefix(tokens: &[String]) -> (Vec<(String, String)>, &[String]) {
-    let mut env_vars = Vec::new();
-    let mut i = 0;
-
-    if tokens.first().map(String::as_str) == Some("env") {
-        // Bail out to raw passthrough if `env` uses flags like `-i`, `-u`, `-C`
-        if tokens
-            .get(1)
-            .is_some_and(|t| t.starts_with('-') && t != "--")
-        {
-            return (Vec::new(), tokens);
-        }
-        i = 1;
-        while i < tokens.len() {
-            if tokens[i] == "--" {
-                i += 1;
-                break;
-            }
-            if let Some((k, v)) = tokens[i].split_once('=')
-                && !k.is_empty()
-                && !k.starts_with('-')
-            {
-                env_vars.push((k.to_string(), v.to_string()));
-                i += 1;
-            } else {
-                break;
-            }
-        }
-    }
-
-    if i >= tokens.len() {
+    if rest.is_empty() || rest[0].starts_with('-') {
         return (Vec::new(), tokens);
     }
-    (env_vars, &tokens[i..])
+    (vars, rest)
 }
 
 pub fn program_basename(program: &str) -> &str {

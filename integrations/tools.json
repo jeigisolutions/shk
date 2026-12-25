@@ -17,33 +17,35 @@
       "label": "pytest",
       "summary": "pytest | python -m pytest | uv run pytest",
       "binaries": ["pytest"],
-      "runners": ["uv", "python", "python3"]
+      "runners": ["uv", "uvx", "poetry", "pipenv", "python", "python3"]
     },
     {
       "id": "python",
       "label": "python",
       "summary": "ruff check | pyright | basedpyright",
       "binaries": ["ruff", "pyright", "basedpyright"],
-      "runners": ["uv", "python", "python3", "npx"]
+      "runners": ["uv", "uvx", "poetry", "pipenv", "python", "python3", "npx", "npm", "pnpm", "yarn", "bunx"]
     },
     {
       "id": "js",
       "label": "js/ts",
       "summary": "eslint | vitest run | jest | node --test",
       "binaries": ["eslint", "vitest", "jest", "node"],
-      "runners": ["npx", "bunx", "pnpm", "yarn"]
+      "runners": ["npx", "npm", "bunx", "pnpm", "yarn"]
     },
     {
       "id": "xcodebuild",
       "label": "xcode",
       "summary": "xcodebuild build | test | build-for-testing | analyze | archive",
-      "binaries": ["xcodebuild"]
+      "binaries": ["xcodebuild"],
+      "runners": ["xcrun"]
     },
     {
       "id": "swift",
       "label": "swift",
       "summary": "swift build | test",
-      "binaries": ["swift"]
+      "binaries": ["swift"],
+      "runners": ["xcrun"]
     },
     {
       "id": "docker",
@@ -62,7 +64,7 @@
       "label": "ansible",
       "summary": "ansible-playbook | uv run ansible-playbook",
       "binaries": ["ansible-playbook"],
-      "runners": ["uv"]
+      "runners": ["uv", "uvx", "poetry", "pipenv"]
     },
     {
       "id": "kubectl",

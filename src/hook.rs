@@ -5,8 +5,6 @@ use serde_json::{Value, json};
 use crate::dispatch;
 use crate::util::{program_basename, unwrap_env_prefix};
 
-const FORBIDDEN_SHELL_TOKENS: &[&str] = &["|", ";", "||", ">", "<", "\n", "$(", "`"];
-
 pub fn run_hook() -> i32 {
     let mut input = String::new();
     if io::stdin().read_to_string(&mut input).is_err() || input.trim().is_empty() {
@@ -108,55 +106,165 @@ pub fn handle_hook_payload(payload: &Value, shk_bin: &str) -> Option<Value> {
     None
 }
 
+// Read shell words only for matching. Insert into the original text so the
+// shell still handles quoting, variable expansion and leading assignments.
+fn command_words(cmd: &str) -> Option<(Vec<String>, Vec<usize>)> {
+    let mut words = Vec::new();
+    let mut offsets = Vec::new();
+    let mut chars = cmd.char_indices().peekable();
+    let mut quote = None;
+    let mut in_word = false;
+    let mut after_cd = false;
+
+    while let Some((i, c)) = chars.next() {
+        if quote.is_none() {
+            if matches!(c, ' ' | '\t') {
+                in_word = false;
+                continue;
+            }
+            if c == '&' {
+                if after_cd
+                    || chars.next()?.1 != '&'
+                    || words.first().map(String::as_str) != Some("cd")
+                    || !(words.len() == 2 || (words.len() == 3 && words[1] == "--"))
+                {
+                    return None;
+                }
+                after_cd = true;
+                words.clear();
+                offsets.clear();
+                in_word = false;
+                continue;
+            }
+            if matches!(c, ';' | '|' | '<' | '>' | '(' | ')') || (c == '#' && !in_word) {
+                return None;
+            }
+        }
+        if !in_word {
+            words.push(String::new());
+            offsets.push(i);
+            in_word = true;
+        }
+        if quote == Some(c) {
+            quote = None;
+        } else if quote.is_none() && matches!(c, '\'' | '"') {
+            quote = Some(c);
+        } else if quote != Some('\'') && c == '\\' {
+            let next = chars.next()?.1;
+            if quote == Some('"') && !matches!(next, '"' | '$' | '\\' | '\x60') {
+                words.last_mut()?.push('\\');
+            }
+            words.last_mut()?.push(next);
+        } else if quote != Some('\'')
+            && (c == '\x60' || (c == '$' && chars.peek().is_some_and(|(_, next)| *next == '(')))
+        {
+            return None;
+        } else {
+            words.last_mut()?.push(c);
+        }
+    }
+    quote.is_none().then_some((words, offsets))
+}
+
 pub fn rewrite_command(cmd: &str, shk_bin: &str) -> Option<String> {
-    let trimmed = cmd.trim();
-    if trimmed.is_empty() {
+    let cmd = cmd.trim();
+    if cmd.contains(['\n', '\r']) {
         return None;
     }
-    if FORBIDDEN_SHELL_TOKENS.iter().any(|t| trimmed.contains(t)) {
+    let (words, offsets) = command_words(cmd)?;
+    let mut first = 0;
+    while let Some(&offset) = offsets.get(first) {
+        if !crate::util::is_assignment(&cmd[offset..]) {
+            break;
+        }
+        first += 1;
+    }
+    if words.get(first)?.as_str() == "command" {
+        first += 1;
+    }
+    let offset = *offsets.get(first)?;
+    let (mut env, command) = unwrap_env_prefix(&words[first..]);
+    env.extend(
+        words[..first]
+            .iter()
+            .filter_map(|s| s.split_once('='))
+            .map(|(k, v)| (k.to_owned(), v.to_owned())),
+    );
+    let (program, args) = command.split_first()?;
+    if program_basename(program) == "shk" || !dispatch::is_supported(program, args, &env) {
         return None;
     }
-
-    // Allow a single leading `cd <dir> && <cargo_cmd>` prefix, but skip other `&&` chains.
-    let (prefix, target) = if let Some((left, right)) = trimmed.split_once("&&") {
-        if right.contains("&&") {
-            return None;
-        }
-        let left_t = left.trim();
-        if !left_t.starts_with("cd ") {
-            return None;
-        }
-        (Some(left_t), right.trim())
+    let bin = if shk_bin
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"/._-:".contains(&b))
+    {
+        shk_bin.to_owned()
     } else {
-        (None, trimmed)
+        format!("'{}'", shk_bin.replace('\'', "'\\''"))
     };
-
-    let tokens: Vec<String> = target.split_whitespace().map(str::to_string).collect();
-    if tokens.is_empty() {
-        return None;
-    }
-
-    // Don't double-wrap if already invoking shk.
-    if program_basename(&tokens[0]) == "shk" {
-        return None;
-    }
-
-    let (env_vars, cmd_tokens) = unwrap_env_prefix(&tokens);
-    let program = cmd_tokens.first()?;
-    if !dispatch::is_supported(program, &cmd_tokens[1..], &env_vars) {
-        return None;
-    }
-
-    let wrapped = format!("{shk_bin} {target}");
-    match prefix {
-        Some(p) => Some(format!("{p} && {wrapped}")),
-        None => Some(wrapped),
-    }
+    Some(format!("{}{bin} {}", &cmd[..offset], &cmd[offset..]))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[derive(serde::Deserialize)]
+    struct Invocations {
+        commands: Vec<String>,
+        prefixes: Vec<String>,
+        runners: Vec<String>,
+        insertions: Vec<(String, String)>,
+        passthrough: Vec<String>,
+    }
+
+    #[test]
+    fn invocation_compatibility_matrix() {
+        let cases: Invocations =
+            serde_json::from_str(include_str!("../tests/compat/invocations.json")).unwrap();
+        let check = |cmd: &str, expected: &str| {
+            assert_eq!(
+                rewrite_command(cmd, "shk").as_deref(),
+                Some(expected),
+                "{cmd}"
+            );
+            assert!(
+                rewrite_command(expected, "shk").is_none(),
+                "double wrap: {expected}"
+            );
+        };
+        let commands = cases.prefixes.iter().flat_map(|prefix| {
+            cases
+                .commands
+                .iter()
+                .map(move |cmd| format!("{prefix}{cmd}"))
+        });
+        for cmd in commands.chain(cases.runners) {
+            let offset = cmd
+                .find(" && ")
+                .filter(|_| cmd.starts_with("cd "))
+                .map_or(0, |i| i + 4);
+            check(&cmd, &format!("{}shk {}", &cmd[..offset], &cmd[offset..]));
+        }
+        for (cmd, expected) in &cases.insertions {
+            check(cmd, expected);
+        }
+        for cmd in &cases.passthrough {
+            assert!(
+                rewrite_command(cmd, "shk").is_none(),
+                "unexpected rewrite: {cmd}"
+            );
+        }
+    }
+
+    #[test]
+    fn protects_shell_quoting_and_preserves_original_command_text() {
+        let cmd = r#"cd "one && two" && CI='a b' "/my tools/cargo" test 'x | y'"#;
+        assert_eq!(
+            rewrite_command(cmd, "/tool's dir/shk").unwrap(),
+            r#"cd "one && two" && CI='a b' '/tool'\''s dir/shk' "/my tools/cargo" test 'x | y'"#
+        );
+    }
 
     #[test]
     fn rewrites_plain_and_env_cargo_commands() {

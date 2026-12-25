@@ -140,3 +140,81 @@ fn distinct_values_types_operators_and_custom_messages_survive() {
         assert_eq!(failure["message"], rendered);
     }
 }
+
+#[test]
+fn same_name_uses_the_matching_test_frame_even_with_a_shared_helper() {
+    let report = run_pytest(
+        "================ FAILURES ================\n\
+         __________ test_same __________\n\
+         test_b.py:2: in test_same\n    check()\n\
+         helper.py:9: in check\n    assert 3 == 4\nE   assert 3 == 4\n\
+         __________ test_same __________\n\
+         test_a.py:2: in test_same\n    assert 1 == 2\nE   assert 1 == 2\n\
+         ================ short test summary info ================\n\
+         FAILED test_a.py::test_same - assert 1 == 2\n\
+         FAILED test_b.py::test_same - assert 3 == 4\n\
+         2 failed in 0.02s",
+        1,
+    );
+    let failures = report["failures"].as_array().unwrap();
+    assert_eq!(failures.len(), 2);
+    assert_eq!(failures[0]["test"], "test_b.py::test_same");
+    assert_eq!(failures[0]["file"], "helper.py");
+    assert_eq!(failures[1]["test"], "test_a.py::test_same");
+}
+
+#[test]
+fn teardown_is_an_error_on_an_already_counted_test() {
+    for outcome in ["passed", "failed", "skipped"] {
+        let report = run_pytest(
+            &format!(
+                "================ ERRORS ================\n\
+                 ______ ERROR at teardown of test_cleanup ______\n\
+                 conftest.py:5: in resource\n    raise RuntimeError('cleanup')\nE   RuntimeError: cleanup\n\
+                 ================ short test summary info ================\n\
+                 ERROR test_a.py::test_cleanup - RuntimeError: cleanup\n\
+                 1 {outcome}, 1 error in 0.02s"
+            ),
+            1,
+        );
+        assert_eq!(report["tests"], 1);
+        assert_eq!(report["errors"], 1);
+        assert_eq!(report["failures"][0]["test"], "test_a.py::test_cleanup");
+        assert_eq!(report["failures"][0]["file"], "conftest.py");
+    }
+}
+
+#[test]
+fn parameter_ids_keep_their_delimiters_in_details_and_summary_only() {
+    let id = "test_prices.py::TestPrices::test_price[small [12] - case::usd]";
+    let summary = format!(
+        "================ short test summary info ================\n\
+         FAILED {id} - assert 12 == 50 - price\n1 failed in 0.01s"
+    );
+    let details = "================ FAILURES ================\n\
+                   ______ TestPrices.test_price[small [12] - case::usd] ______\n\
+                   test_prices.py:4: in test_price\n    assert price == 50\nE   assert 12 == 50\n";
+    for prefix in [details, ""] {
+        let report = run_pytest(&format!("{prefix}{summary}"), 1);
+        let failure = &report["failures"][0];
+        assert_eq!(failure["test"], id);
+        if prefix.is_empty() {
+            assert_eq!(failure["message"], "assert 12 == 50 - price");
+        }
+    }
+}
+
+#[test]
+fn summary_only_counts_teardown_once_and_setup_separately() {
+    for (progress, tests) in [(".E     [1/1]", 1), (".E     [2/2]", 2)] {
+        let input = format!(
+            "{progress}\n================ short test summary info ================\n\
+             ERROR test_a.py::test_cleanup - RuntimeError: cleanup\n\
+             1 passed, 1 error in 0.02s"
+        );
+        let output = common::tool_stdout(&["pytest", "-q", "--tb=no"], &input, 1);
+        let report: Value = serde_json::from_slice(&output).unwrap();
+        assert_eq!(report["tests"], tests);
+        assert_eq!(report["errors"], 1);
+    }
+}

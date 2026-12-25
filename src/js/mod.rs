@@ -10,7 +10,7 @@ use crate::js::eslint::emit_eslint;
 use crate::js::node_test::parse_node_tap;
 use crate::js::vitest::parse_jest_vitest_json;
 use crate::schema::{CheckReport, TestReport};
-use crate::util::{has_help_or_version, program_basename, spawn_or_emit_fail, unwrap_js_runner};
+use crate::util::{has_help_or_version, spawn_or_emit_fail, unwrap_js_runner};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JsMode {
@@ -24,21 +24,34 @@ pub enum JsMode {
 /// directly or via `npx`, `pnpm exec`, `pnpm dlx`, `bunx`, `yarn`.
 /// Returns `(mode, insert_idx)` where machine-readable flags can be injected into `args`.
 pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)> {
-    let base = program_basename(program);
-
-    // Special case: `node --test ...`
-    if base == "node" {
-        let test_idx = args.iter().position(|a| a == "--test")?;
-        if args.iter().any(|a| {
+    let (tool, start_idx) = unwrap_js_runner(program, args, &["eslint", "vitest", "jest", "node"])?;
+    if tool == "node" {
+        let options = &args[start_idx..];
+        let mut test_idx = 0;
+        loop {
+            match options.get(test_idx)?.as_str() {
+                "--test" => break,
+                "-r"
+                | "--require"
+                | "--import"
+                | "--loader"
+                | "--experimental-loader"
+                | "-C"
+                | "--conditions"
+                | "--env-file" => test_idx += 2,
+                "--" | "-e" | "--eval" | "-p" | "--print" => return None,
+                flag if flag.starts_with('-') => test_idx += 1,
+                _ => return None,
+            }
+        }
+        if options.iter().any(|a| {
             matches!(a.as_str(), "-h" | "--help" | "-v" | "--version" | "--watch")
                 || a.starts_with("--test-reporter")
         }) {
             return None;
         }
-        return Some((JsMode::NodeTest, test_idx + 1));
+        return Some((JsMode::NodeTest, start_idx + test_idx + 1));
     }
-
-    let (tool, start_idx) = unwrap_js_runner(program, args, &["eslint", "vitest", "jest"])?;
 
     let tool_args = &args[start_idx..];
     if has_help_or_version(tool_args)
@@ -86,6 +99,7 @@ pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)>
             if tool_args.iter().any(|a| {
                 matches!(a.as_str(), "--json" | "--listTests" | "--showConfig")
                     || a.starts_with("--reporters")
+                    || a.starts_with("--outputFile")
             }) {
                 return None;
             }
@@ -202,6 +216,24 @@ mod tests {
 
     fn s(items: &[&str]) -> Vec<String> {
         items.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn runner_insertion_points_preserve_options_and_test_arguments() {
+        for (command, idx) in [
+            ("npm exec -- vitest run src", 4),
+            ("npx vitest@3 run src", 2),
+            ("pnpm --filter app exec vitest run src", 5),
+            ("yarn run jest src", 2),
+            ("pnpm exec node --import tsx --test src", 5),
+        ] {
+            let mut words = command.split_whitespace();
+            let program = words.next().unwrap();
+            let args: Vec<String> = words.map(String::from).collect();
+            let (_, actual) = detect_js_mode(program, &args).unwrap();
+            assert_eq!(actual, idx, "{command}");
+            assert_eq!(args[actual], "src");
+        }
     }
 
     #[test]

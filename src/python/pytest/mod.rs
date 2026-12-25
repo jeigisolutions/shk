@@ -42,6 +42,14 @@ fn build_pytest_args(args: &[String], insert_idx: usize) -> Vec<String> {
     if !has_tb {
         out.push("--tb=short".to_string());
     }
+    // With --tb=no pytest omits phase headings. Its progress counter still
+    // records each test once, including when both the call and teardown fail.
+    if pytest_args.iter().any(|a| a == "--tb=no")
+        || pytest_args.windows(2).any(|args| args == ["--tb", "no"])
+    {
+        out.push("-o".to_string());
+        out.push("console_output_style=count".to_string());
+    }
     if !has_r {
         out.push("-r".to_string());
         out.push("fE".to_string());
@@ -138,9 +146,10 @@ pub fn run_pytest(
         });
     }
 
+    // A teardown error belongs to a test already counted by its call or setup.
     let total_tests = parsed.passed
         + parsed.failed
-        + parsed.errors
+        + parsed.errors.saturating_sub(parsed.teardown_errors)
         + parsed.skipped
         + parsed.xfailed
         + parsed.xpassed;
@@ -177,6 +186,26 @@ pub fn run_pytest(
 mod tests {
     use super::*;
     use crate::util::str_vec;
+
+    #[test]
+    fn inserts_pytest_options_after_the_module_and_before_test_paths() {
+        for command in [
+            "uv run --no-group dev pytest tests",
+            "uv run --with-editable . python -X dev -m pytest tests",
+            "poetry run python3 -B -m pytest tests",
+            "pipenv run pytest tests",
+            "uvx --from pytest pytest tests",
+        ] {
+            let mut words = command.split_whitespace();
+            let program = words.next().unwrap();
+            let args: Vec<String> = words.map(String::from).collect();
+            let idx = detect_pytest_insert_idx(program, &args).unwrap();
+            let actual = build_pytest_args(&args, idx);
+            assert_eq!(&actual[..idx], &args[..args.len() - 1], "{command}");
+            assert_eq!(actual[idx], "--tb=short");
+            assert_eq!(actual.last().unwrap(), "tests");
+        }
+    }
 
     #[test]
     fn detects_pytest_python_and_uv_invocations() {

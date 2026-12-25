@@ -43,6 +43,17 @@ def run_timed(cmd: list[str], cwd: Path, timeout: int = 300) -> tuple[subprocess
     return res, ms
 
 
+def run_case_command(
+    case: dict[str, Any], cmd: list[str], work: Path
+) -> tuple[subprocess.CompletedProcess[str], float]:
+    """Give stateful commands a private copy of the initialized fixture, outside the timer."""
+    if not case.get("isolate_runs"):
+        return run_timed(cmd, work)
+    with tempfile.TemporaryDirectory(dir=work.parent) as tmp:
+        isolated = shutil.copytree(work, Path(tmp) / work.name)
+        return run_timed(cmd, isolated)
+
+
 def tok_count(text: str) -> int:
     return math.ceil(len(text) / 4)
 
@@ -121,8 +132,8 @@ def run_suite(suite: dict[str, Any], shk: str, tmp_root: Path) -> list[dict[str,
                 subprocess.run(scmd, cwd=str(work), capture_output=True, text=True, timeout=120, check=False)
 
             # 1. PASS run (raw vs shk)
-            p_raw, p_raw_ms = run_timed(case["pass_cmd"], work)
-            p_shk, p_shk_ms = run_timed([shk, *case["pass_cmd"]], work)
+            p_raw, p_raw_ms = run_case_command(case, case["pass_cmd"], work)
+            p_shk, p_shk_ms = run_case_command(case, [shk, *case["pass_cmd"]], work)
             p_data = parse_json(p_shk.stdout)
             pass_keys = case.get("pass_keys")
             if case.get("silent_pass") and not (p_raw.stdout or p_raw.stderr):
@@ -135,9 +146,13 @@ def run_suite(suite: dict[str, Any], shk: str, tmp_root: Path) -> list[dict[str,
                 p_ok = p_shk.returncode == 0 and bool(p_data and all(k in p_data for k in pass_keys))
             else:
                 p_ok = p_shk.returncode == 0 and bool(p_data and p_data.get("status") == "pass")
+            p_raw_txt = p_raw.stdout + p_raw.stderr
+            raw_matches = case.get("pass_raw_contains", "") in p_raw_txt
+            if expected := case.get("pass_totals"):
+                totals = (p_data or {}).get("totals", {})
+                p_ok = p_ok and all(totals.get(key) == value for key, value in expected.items())
             p_rc_match = p_raw.returncode == p_shk.returncode
 
-            p_raw_txt = p_raw.stdout + p_raw.stderr
             p_raw_tok = tok_count(p_raw_txt)
             p_shk_tok = tok_count(p_shk.stdout)
             p_sav = ((p_raw_tok - p_shk_tok) / p_raw_tok * 100.0) if p_raw_tok > 0 else 0.0
@@ -153,10 +168,10 @@ def run_suite(suite: dict[str, Any], shk: str, tmp_root: Path) -> list[dict[str,
 
             # 3. FAIL run (raw vs shk)
             try:
-                f_raw, f_raw_ms = run_timed(case["fail_cmd"], work)
+                f_raw, f_raw_ms = run_case_command(case, case["fail_cmd"], work)
                 for bcmd in case.get("between_fail_cmds", []):
                     subprocess.run(bcmd, cwd=str(work), capture_output=True, text=True, timeout=60, check=False)
-                f_shk, f_shk_ms = run_timed([shk, *case["fail_cmd"]], work)
+                f_shk, f_shk_ms = run_case_command(case, [shk, *case["fail_cmd"]], work)
                 for bcmd in case.get("between_fail_cmds", []):
                     subprocess.run(bcmd, cwd=str(work), capture_output=True, text=True, timeout=60, check=False)
             finally:
@@ -181,8 +196,10 @@ def run_suite(suite: dict[str, Any], shk: str, tmp_root: Path) -> list[dict[str,
             f_shk_tok = tok_count(f_shk.stdout)
             f_sav = ((f_raw_tok - f_shk_tok) / f_raw_tok * 100.0) if f_raw_tok > 0 else 0.0
 
-            ok = p_ok and p_rc_match and f_ok and f_rc_match
+            ok = p_ok and raw_matches and p_rc_match and f_ok and f_rc_match
             details = []
+            if not raw_matches:
+                details.append(f"PASS native output missing {case['pass_raw_contains']!r}")
             if not p_ok or not p_rc_match:
                 details.append(f"PASS err (raw_rc={p_raw.returncode}, shk_rc={p_shk.returncode}): {p_shk.stdout[:180]}")
             if not f_ok or not f_rc_match:

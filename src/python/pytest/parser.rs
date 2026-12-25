@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use crate::schema::TestFailure;
 use crate::util::fallback_error_msg;
@@ -8,6 +8,7 @@ pub struct PytestSummary {
     pub passed: usize,
     pub failed: usize,
     pub errors: usize,
+    pub teardown_errors: usize,
     pub skipped: usize,
     pub xfailed: usize,
     pub xpassed: usize,
@@ -22,7 +23,7 @@ pub fn parse_pytest_output(stdout: &str, stderr: &str) -> PytestSummary {
 
     // 1. Parse `short test summary info` to map short test names -> full nodeids
     //    and collect any failures/errors that had no detailed block.
-    let mut summary_entries: Vec<(String, Option<String>)> = Vec::new();
+    let mut summary_entries = Vec::new();
     let mut in_short_summary = false;
 
     for &line in &lines {
@@ -41,11 +42,11 @@ pub fn parse_pytest_output(stdout: &str, stderr: &str) -> PytestSummary {
                 .strip_prefix("FAILED ")
                 .or_else(|| t.strip_prefix("ERROR "))
             {
-                let (nodeid, msg) = match rest.split_once(" - ") {
+                let (nodeid, msg) = match split_summary_entry(rest) {
                     Some((id, m)) => (id.trim().to_string(), Some(m.trim().to_string())),
                     None => (rest.trim().to_string(), None),
                 };
-                summary_entries.push((nodeid, msg));
+                summary_entries.push((nodeid, msg, t.starts_with("ERROR ")));
             }
         } else if t.starts_with('=') && t.ends_with('=') && t.contains(" in ") {
             parse_final_counts(t, &mut summary);
@@ -65,22 +66,19 @@ pub fn parse_pytest_output(stdout: &str, stderr: &str) -> PytestSummary {
         }
     }
 
-    // Build lookup from short header name (e.g. `test_b` or `TestFoo.test_b`) -> full nodeid
-    let mut short_to_nodeid: HashMap<String, String> = HashMap::new();
-    for (nodeid, _) in &summary_entries {
-        if let Some(short) = nodeid.rsplit("::").next() {
-            short_to_nodeid
-                .entry(short.to_string())
-                .or_insert_with(|| nodeid.clone());
-        }
-        // Class-qualified: `test_x.py::TestCls::test_b` -> `TestCls.test_b`
-        let parts: Vec<&str> = nodeid.split("::").collect();
-        if parts.len() >= 3 {
-            let cls_short = format!("{}.{}", parts[parts.len() - 2], parts[parts.len() - 1]);
-            short_to_nodeid
-                .entry(cls_short)
-                .or_insert_with(|| nodeid.clone());
-        }
+    // Failure and error sections may be printed in a different order than the summary.
+    let mut candidates: HashMap<_, VecDeque<&str>> = HashMap::new();
+    for (nodeid, _, is_error) in &summary_entries {
+        let Some((_, name)) = nodeid.split_once("::") else {
+            continue;
+        };
+        // Class separators belong to the test name, never to the parameter value.
+        let (base, params) = name.split_at(name.find('[').unwrap_or(name.len()));
+        let header = base.replace("::", ".") + params;
+        candidates
+            .entry((*is_error, header))
+            .or_default()
+            .push_back(nodeid);
     }
 
     // 2. Parse `=== FAILURES ===` and `=== ERRORS ===` sections
@@ -112,17 +110,49 @@ pub fn parse_pytest_output(stdout: &str, stderr: &str) -> PytestSummary {
                     block.push(lines[i]);
                     i += 1;
                 }
-                let nodeid = resolve_nodeid(header_name, &short_to_nodeid);
-                summary.failures.push(parse_failure_block(&nodeid, &block));
+                let teardown = header_name.strip_prefix("ERROR at teardown of ");
+                if teardown.is_some() {
+                    summary.teardown_errors += 1;
+                }
+                let phase_name =
+                    teardown.or_else(|| header_name.strip_prefix("ERROR at setup of "));
+                let name = phase_name
+                    .or_else(|| header_name.strip_prefix("ERROR collecting "))
+                    .unwrap_or(header_name);
+                let nodeid = candidates
+                    .get_mut(&(phase_name.is_some(), name.to_owned()))
+                    .and_then(|ids| take_nodeid(ids, &block))
+                    .unwrap_or(name);
+                summary.failures.push(parse_failure_block(nodeid, &block));
                 continue;
             }
         }
         i += 1;
     }
 
+    if summary.errors > 0 && summary.failures.is_empty() {
+        // With --tb=no use the last native [executed/selected] counter.
+        // Never reduce the number of ordinary outcomes, even on early exit.
+        let executed = lines
+            .iter()
+            .take_while(|line| !is_section_banner(line.trim(), "short test summary info"))
+            .filter_map(|line| progress_count(line.trim()))
+            .last();
+        if let Some(executed) = executed {
+            let outcomes = summary.passed
+                + summary.failed
+                + summary.skipped
+                + summary.xfailed
+                + summary.xpassed;
+            if executed >= outcomes {
+                summary.teardown_errors = summary.errors.saturating_sub(executed - outcomes);
+            }
+        }
+    }
+
     // 3. Fallback: if summary_entries had items not found in detail blocks (e.g. `--tb=no`)
     if summary.failures.is_empty() && !summary_entries.is_empty() {
-        for (nodeid, msg) in summary_entries {
+        for (nodeid, msg, _) in summary_entries {
             summary.failures.push(TestFailure {
                 test: nodeid,
                 file: None,
@@ -162,6 +192,16 @@ pub fn parse_pytest_output(stdout: &str, stderr: &str) -> PytestSummary {
     summary
 }
 
+fn progress_count(line: &str) -> Option<usize> {
+    let (progress, counter) = line.strip_suffix(']')?.rsplit_once('[')?;
+    if !progress.ends_with(' ') {
+        return None;
+    }
+    let (done, total) = counter.split_once('/')?;
+    let done = done.trim().parse().ok()?;
+    (done <= total.trim().parse::<usize>().ok()?).then_some(done)
+}
+
 fn is_section_banner(trimmed: &str, name: &str) -> bool {
     trimmed.starts_with('=') && trimmed.ends_with('=') && trimmed.trim_matches('=').trim() == name
 }
@@ -174,18 +214,37 @@ fn parse_underscore_header(trimmed: &str) -> Option<&str> {
     if inner.is_empty() { None } else { Some(inner) }
 }
 
-fn resolve_nodeid(header: &str, map: &HashMap<String, String>) -> String {
-    // Handle `ERROR collecting tests/test_bad.py`
-    if let Some(rest) = header.strip_prefix("ERROR collecting ") {
-        return rest.trim().to_string();
+// A parameter ID can itself contain the summary separator, e.g. [small - case].
+fn split_summary_entry(entry: &str) -> Option<(&str, &str)> {
+    let mut depth = 0usize;
+    for (index, ch) in entry.char_indices() {
+        match ch {
+            '[' => depth += 1,
+            ']' => depth = depth.saturating_sub(1),
+            ' ' if depth == 0 && entry[index..].starts_with(" - ") => {
+                return Some((&entry[..index], &entry[index + 3..]));
+            }
+            _ => {}
+        }
     }
-    if let Some(rest) = header.strip_prefix("ERROR at setup of ") {
-        let k = rest.trim();
-        return map.get(k).cloned().unwrap_or_else(|| k.to_string());
+    None
+}
+
+// Prefer the test frame to a later helper or fixture frame. When pytest omits
+// frames, consume matching IDs in summary order rather than reusing the first.
+fn take_nodeid<'a>(ids: &mut VecDeque<&'a str>, block: &[&str]) -> Option<&'a str> {
+    if ids.len() > 1 {
+        for line in block {
+            if let Some((file, _)) = parse_tb_short_frame(line.trim())
+                && let Some(index) = ids
+                    .iter()
+                    .position(|id| id.split_once("::").is_some_and(|(path, _)| path == file))
+            {
+                return ids.remove(index);
+            }
+        }
     }
-    map.get(header)
-        .cloned()
-        .unwrap_or_else(|| header.to_string())
+    ids.pop_front()
 }
 
 #[derive(PartialEq)]

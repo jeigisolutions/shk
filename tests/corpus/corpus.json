@@ -214,6 +214,9 @@
         {
           "name": "tofu apply -auto-approve (16-resource multi-module)",
           "pass_cmd": ["tofu", "apply", "-auto-approve"],
+          "isolate_runs": true,
+          "pass_raw_contains": "16 added, 0 changed, 0 destroyed",
+          "pass_totals": { "add": 16, "change": 0, "destroy": 0 },
           "inject_append": { "file": "main.tf", "text": "\nlocals { bad = file(\"/tmp/nonexistent-shk-corpus.json\") }\n" },
           "fail_cmd": ["tofu", "apply", "-auto-approve"],
           "fail_keys": ["errors"]

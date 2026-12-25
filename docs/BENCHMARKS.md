@@ -1,5 +1,40 @@
 # Shrink (`shk`) Benchmark Ledger
 
+## Public repository benchmarks
+
+The README chart counts the text returned to the agent. Each row uses the same command, arguments and source revision for the native CLI, RTK 0.48.0 and the SHK 0.1.3 preview (built from 0.1.2 with the pending fixes). The runs used macOS, Xcode 26.2 and Cargo 1.93.1. Counts use `tiktoken` 0.14.0 with `o200k_base` on stdout followed by stderr, including trailing newlines.
+
+| Repository | Workload | Native | RTK | SHK | Exit |
+|---|---|---:|---:|---:|---:|
+| [Wikipedia iOS](https://github.com/wikimedia/wikipedia-ios/tree/d66122b86613ad694b1f0677ce4885c323b5efef/WMFLocalizations) | Clean simulator build of WMFLocalizations | 113,261 | 2,965 | **2** | 0 |
+| [Immer](https://github.com/immerjs/immer/tree/06364d1444eb72619418154391762dc589c65890) | Vitest, 3,750 tests with one injected failure | 146,620 | 146,619 | **70** | 1 |
+| [ripgrep](https://github.com/BurntSushi/ripgrep/tree/af60c2de9d85e7f3d81c78601669468cf02dabab) | Workspace tests, 1,154 passed and 3 ignored | 14,568 | 21 | **10** | 0 |
+| [HTTPX](https://github.com/encode/httpx/tree/e347fb5e93b91f7cf63a575f595f33db8d90fe20) | pytest, 1,416 passed, 1 failed and 1 skipped | 1,356 | 1,357 | **106** | 1 |
+| [Cargo](https://github.com/rust-lang/cargo/pull/17971) | 30 passing PR checks | 1,063 | 22 | **9** | 0 |
+| [fd](https://github.com/sharkdp/fd/tree/d5e53849ce96ee1dd8a9a8daa50942bc820d7811) | Type mismatch in `src/main.rs` | 141 | 86 | **63** | 101 |
+
+### Workloads
+
+- **Wikipedia iOS** — Run `xcodebuild -scheme WMFLocalizations -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DD" -skipPackageUpdates -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO build` inside the dependency-free package. Use a fresh DerivedData directory for each run. SHK returned `OK` and a newline.
+- **Immer** — Run `npx vitest run __tests__/base.js` with Vitest 3.2.7 and the failing assertion from the `ts-immer` case in [the corpus](../tests/corpus/corpus.json).
+- **ripgrep** — Run `cargo test --workspace --locked` on 15.1.0 after a warm-up run.
+- **HTTPX** — Run `.venv/bin/pytest` on Python 3.12 with pytest 8.4.1 and Click 8.5.1. The suite treated a Click deprecation warning in `test_download` as an error.
+- **Cargo** — Run `gh pr checks 17971 -R rust-lang/cargo`. The pull request had 30 checks at measurement time.
+- **fd** — Run `cargo check --locked` with the `rust-fd` check fixture from [the corpus](../tests/corpus/corpus.json). The injected function returns a string where Rust expects a `u32`.
+
+### Hook overhead
+
+Each measurement includes starting the release binary, sending the hook payload over stdin and reading its reply. The harness timed 101 separate `shk hook` processes per input with a monotonic clock. The commands in the payloads were never executed.
+
+| Command in payload | Hook decision | Median | 95th percentile |
+|---|---|---:|---:|
+| `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
+| `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
+
+The [invocation matrix](../tests/compat/invocations.json) covers 336 rewrites and 64 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+
+## Historical measurements
+
 These are live measurements from December 2026. Head-to-head rows run the same task and command flags on the same repository in raw, RTK and `shk` modes. Some tables report only raw and `shk` runs. Bytes and elapsed times are measured. Token counts are estimates using `ceil(characters / 4)`. Cold and warm builds can produce different amounts of output and take different amounts of time.
 
 The recorded outputs below predate the change to retain full extracted values, warning groups and locations. Current reports can be larger. In particular, pytest now preserves the rendered comparison in `message` instead of assigning `actual` and `expected` by position. The original measurements and examples are preserved here for comparison.
