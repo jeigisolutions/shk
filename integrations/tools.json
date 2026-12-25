@@ -1,6 +1,17 @@
 {
   "tools": [
     {
+      "id": "mvn",
+      "label": "mvn",
+      "summary": "test (Surefire)",
+      "binaries": [
+        "mvn"
+      ],
+      "runners": [
+        "mvnw"
+      ]
+    },
+    {
       "id": "ctest",
       "label": "ctest",
       "summary": "CTest test runs",

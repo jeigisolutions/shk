@@ -1,4 +1,28 @@
 {
+  "java": {
+    "kind": "temurin",
+    "source": "https://api.github.com/repos/adoptium/temurin21-binaries/releases/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "java",
+      "--version"
+    ]
+  },
+  "mvn": {
+    "kind": "index",
+    "source": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/maven-metadata.xml",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "mvn",
+      "--version"
+    ],
+    "match": "<version>([0-9]+\\.[0-9]+\\.[0-9]+)</version>",
+    "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/{v}/apache-maven-{v}-bin.tar.gz"
+  },
   "ctest": {
     "kind": "github",
     "source": "https://api.github.com/repos/Kitware/CMake/releases/latest",

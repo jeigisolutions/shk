@@ -1,5 +1,7 @@
 //! One execution, with the original streams available for a conservative fallback.
 mod ctest;
+mod java;
+mod maven;
 use crate::report::{ReportFile, worthwhile};
 use crate::util::{CapturedOutput, passthrough, spawn_captured};
 use roxmltree::{Document, Node, ParsingOptions};
@@ -7,11 +9,13 @@ use serde_json::{Value, json};
 
 pub enum Runner {
     Ctest,
+    Maven,
 }
 
 impl Runner {
     pub fn detect(id: &str, args: &[String]) -> Option<Self> {
         match id {
+            "mvn" if maven::supported(args) => Some(Self::Maven),
             "ctest" if ctest::supported(args) => Some(Self::Ctest),
             _ => None,
         }
@@ -25,6 +29,14 @@ impl Runner {
         pretty: bool,
     ) -> i32 {
         match self {
+            Self::Maven => run_java(
+                "target/surefire-reports",
+                program,
+                vars,
+                args,
+                pretty,
+                maven::extract,
+            ),
             Self::Ctest => {
                 let Some(file) = ReportFile::new("junit.xml").filter(|f| f.0.is_absolute()) else {
                     return passthrough(program, vars, args);
@@ -40,6 +52,22 @@ impl Runner {
             }
         }
     }
+}
+
+fn run_java(
+    dir: &'static str,
+    program: &str,
+    vars: &[(String, String)],
+    args: &[String],
+    pretty: bool,
+    extract: fn(Tests, &CapturedOutput) -> Option<Value>,
+) -> i32 {
+    let Some(snapshot) = java::Snapshot::take(dir) else {
+        return passthrough(program, vars, args);
+    };
+    execute(program, vars, args, pretty, |out| {
+        extract(snapshot.reports()?, out)
+    })
 }
 
 fn execute(
@@ -87,6 +115,8 @@ fn count(suite: Node<'_, '_>, key: &str) -> Option<usize> {
 struct Tests {
     total: usize,
     skipped: usize,
+    errors: usize,
+    traces: Vec<String>,
     failures: Vec<Value>,
 }
 impl Tests {

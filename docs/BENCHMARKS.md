@@ -31,7 +31,7 @@ Each measurement includes starting the release binary, sending the hook payload 
 | `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
 | `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
 
-The [invocation matrix](../tests/compat/invocations.json) covers 406 rewrites and 112 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+The [invocation matrix](../tests/compat/invocations.json) covers 415 rewrites and 119 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
 
 ## Additional adapter benchmarks
 
@@ -361,3 +361,15 @@ Toolchain: Colima Docker + `kubectl v1.35.0` against live `k3s v1.33.4+k3s1`
 | One failing test | 1,204 | 535 | 8 |
 
 Changing the expected 42 to 41 in `test/args-test.cc:19` broke `args_test.basic`. SHK kept the full failed test output from CTest’s JUnit report and the original stderr. Explicit reports, verbose runs and incomplete results stay native.
+
+### Maven
+
+[JSON-java 20250517](https://github.com/stleary/JSON-java/tree/20250517) ran with Maven 3.9.16, Temurin 17.0.21.1 and `mvn -o -B test` after warming the dependency cache. Counts use `o200k_base` on stdout and stderr including newlines.
+
+| Run | Native | SHK | Exit |
+|---|---:|---:|---:|
+| 712 passed, 2 skipped | 2,300 | 335 | 0 |
+| 711 passed, 1 failed, 2 skipped | 2,756 | 458 | 1 |
+| Compilation failed before tests | 1,365 | 1,365 | 1 |
+
+Changing the expected cookie position from 25 to 24 triggered a JUnit comparison failure. SHK returned the comparison and application frame, grouped eight plugin compatibility warnings and retained stderr. Returning a StringBuilder in place of a String in `Cookie.java` then failed compilation. SHK ignored the previous XML and kept the compiler diagnostic.

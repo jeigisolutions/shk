@@ -9,6 +9,7 @@ Prefix **only** supported commands with `shk` (do not wrap `cat`, `sed`, `rg`, `
 ```bash
 shk cargo check | build | clippy | doc | test | nextest run | fmt --check | deny check
 shk go test | build
+shk mvn test | ./mvnw test
 shk ctest --test-dir build --output-on-failure
 shk golangci-lint run
 shk git status | log | merge

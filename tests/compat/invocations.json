@@ -1,5 +1,6 @@
 {
   "commands": [
+    "mvn test",
     "ctest",
     "pylint src",
     "golangci-lint run ./...",
@@ -62,6 +63,10 @@
     "cd app && env A=1 B=2 /opt/bin/"
   ],
   "runners": [
+    "mvn -o -B test",
+    "./mvnw clean test",
+    "mvn -Dtest=PriceTest test",
+    "./mvnw -ntp test",
     "ctest --test-dir build --output-on-failure",
     "ctest -j4 -R unit",
     "ctest -C Release",
@@ -225,6 +230,13 @@
     ]
   ],
   "passthrough": [
+    "mvn -q test",
+    "mvn verify",
+    "mvn -DskipTests test",
+    "./mvnw --version",
+    "mvn -pl module test",
+    "mvn test package",
+    "mvn test -X",
     "ctest -N",
     "ctest -V",
     "ctest --show-only=json-v1",

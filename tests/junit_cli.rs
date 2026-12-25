@@ -7,10 +7,22 @@ use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn invoke(tool: &str, args: &[&str], script: &str, stdout: &str, xml: &str, code: i32) -> Output {
+    prepared(tool, args, script, stdout, xml, code, |_| {})
+}
+fn prepared(
+    tool: &str,
+    args: &[&str],
+    script: &str,
+    stdout: &str,
+    xml: &str,
+    code: i32,
+    setup: impl FnOnce(&std::path::Path),
+) -> Output {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let root = std::env::temp_dir().join(format!("shk junit {}-{id}", std::process::id()));
     fs::create_dir(&root).unwrap();
+    setup(&root);
     let bin = root.join(tool);
     fs::write(&bin,format!("#!/bin/sh\nset -eu\necho once >> calls\n{script}\nprintf '%s' \"$NATIVE\"\nexit {code}\n")).unwrap();
     fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
@@ -100,4 +112,88 @@ fn ctest_respects_explicit_report_paths() {
         0,
     );
     assert_eq!(out.stdout, b"already reporting");
+}
+
+const JAVA_PASS: &str = r#"<testsuite tests="2" failures="0" errors="0" skipped="1"><testcase classname="Price" name="price"/><testcase classname="Price" name="old"><skipped/></testcase></testsuite>"#;
+const JAVA_FAIL: &str = r#"<testsuite tests="1" failures="1" errors="0" skipped="0"><testcase classname="Price" name="price"><failure type="AssertionError" message="expected &lt;42&gt; but was &lt;41&gt;"><![CDATA[AssertionError: expected <42> but was <41>
+    at Price.price(Price.java:7)
+    at org.junit.Assert.fail(Assert.java:4)
+Caused by: wrong price]]></failure></testcase></testsuite>"#;
+const MVN_WRITE: &str = r#"mkdir -p target/surefire-reports
+printf '%s' "$XML" >target/surefire-reports/TEST-Price.xml"#;
+const MVN_PASS: &str =
+    "[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 1\n[INFO] BUILD SUCCESS\n";
+const MVN_FAIL: &str = "[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0\n[INFO] BUILD FAILURE\n[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3:test (default-test) on project shop: There are test failures.\n";
+
+fn java_failure(out: Output) {
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let f = &v["failures"][0];
+    assert_eq!(f["test"], "Price#price");
+    assert_eq!(f["message"], "expected <42> but was <41>");
+    assert_eq!(
+        f["detail"],
+        "    at Price.price(Price.java:7)\nCaused by: wrong price"
+    );
+    assert_eq!(v["failed"], 1);
+    assert_eq!(v["passed"], 0);
+}
+
+#[test]
+fn maven_summary_corroborates_xml_and_keeps_warnings() {
+    let log = format!(
+        "{}[WARNING] review compilation\n{MVN_PASS}",
+        "[INFO] Running Price\n".repeat(12)
+    );
+    let out = invoke("mvnw", &["-B", "test"], MVN_WRITE, &log, JAVA_PASS, 0);
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["skipped"], 1);
+    assert_eq!(v["passed"], 1);
+    assert_eq!(v["output"], "[WARNING] review compilation");
+}
+
+#[test]
+fn maven_comparison_keeps_user_frames_and_nested_causes() {
+    let log = format!("{}{MVN_FAIL}", "[INFO] Running Price\n".repeat(30));
+    java_failure(invoke("mvn", &["test"], MVN_WRITE, &log, JAVA_FAIL, 1));
+}
+#[test]
+fn maven_preserves_other_build_failures_and_bad_or_missing_reports() {
+    let compile = MVN_FAIL.replace("surefire", "compiler");
+    for (log, xml, rc) in [
+        (MVN_PASS, JAVA_FAIL, 0),
+        (MVN_PASS, "<testsuite/>", 0),
+        (MVN_PASS, "", 0),
+        (MVN_FAIL, JAVA_PASS, 1),
+        (&compile, JAVA_FAIL, 1),
+        (MVN_PASS, &JAVA_PASS.replace("tests=\"2", "tests=\"1"), 0),
+    ] {
+        let log = format!("{}{log}", "[INFO] Compiling sources\n".repeat(24));
+        assert_eq!(
+            invoke("mvn", &["test"], MVN_WRITE, &log, xml, rc).stdout,
+            log.as_bytes()
+        );
+    }
+}
+
+#[test]
+fn maven_ignores_stale_xml_even_when_totals_match() {
+    let log = format!("{}{MVN_PASS}", "[INFO] Running Price\n".repeat(12));
+    let out = prepared("mvn", &["test"], ":", &log, "", 0, |dir| {
+        let reports = dir.join("target/surefire-reports");
+        fs::create_dir_all(&reports).unwrap();
+        fs::write(reports.join("TEST-Price.xml"), JAVA_PASS).unwrap();
+    });
+    assert_eq!(out.stdout, log.as_bytes());
+}
+#[test]
+fn maven_plugin_warnings_keep_selected_and_rejected_versions() {
+    let log = format!(
+        "[WARNING] Ignoring incompatible plugin version 4:\nThe plugin tool:compiler:4 has unmet prerequisites:\n Required Maven version 4 is not met by current version 3\n[INFO] Selected plugin tool:compiler:3\n{MVN_PASS}"
+    );
+    let out = invoke("mvn", &["test"], MVN_WRITE, &log, JAVA_PASS, 0);
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        v["incompatiblePlugins"]["tool:compiler"],
+        json!({"requires":{"4":"4"},"running":"3","selected":"3"})
+    );
 }

@@ -155,7 +155,7 @@ fn detect_by_id(
         args
     };
     match id {
-        "ctest" => crate::junit::Runner::detect(id, args).map(ResolvedCommand::Junit),
+        "ctest" | "mvn" => crate::junit::Runner::detect(id, args).map(ResolvedCommand::Junit),
         "pylint" => crate::lint::Linter::pylint(program, args)
             .map(|cmd| ResolvedCommand::Lint(cmd, &spec.config_files)),
         "golangci-lint" => crate::lint::Linter::golangci(args)
@@ -236,7 +236,7 @@ mod tests {
     #[test]
     fn tools_json_registry_is_valid_and_all_ids_are_wired() {
         let reg = registry();
-        assert_eq!(reg.tools.len(), 16);
+        assert_eq!(reg.tools.len(), 17);
         let help = format_supported_tools();
         for tool in &reg.tools {
             assert!(help.contains(&tool.label), "missing label {}", tool.label);
@@ -247,6 +247,7 @@ mod tests {
                         | "go"
                         | "pylint"
                         | "golangci-lint"
+                        | "mvn"
                         | "ctest"
                         | "git"
                         | "pytest"

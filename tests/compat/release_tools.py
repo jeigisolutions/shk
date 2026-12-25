@@ -140,7 +140,17 @@ def resolve_one(tool, text, lane):
         )
     else:
         data = json.loads(text)
-        if kind == "github":
+        if kind == "temurin":
+            require(not data["prerelease"] and not data["draft"], "Unstable JDK")
+            (asset,) = [
+                a for a in data["assets"]
+                if re.fullmatch(r"OpenJDK21U-jdk_x64_linux_hotspot_.*\.tar\.gz", a["name"])
+            ]
+            v = data["tag_name"].removeprefix("jdk-").split("+")[0]
+            info["url"] = asset["browser_download_url"]
+            if asset.get("digest"):
+                info["sha256"] = asset["digest"].removeprefix("sha256:")
+        elif kind == "github":
             require(
                 not data["prerelease"] and not data["draft"], "Not a stable release"
             )
@@ -367,9 +377,12 @@ def archive(root, env, name, row, fresh):
             t.extractall(target, filter="data")
     else:
         src.rename(target / name)
-    if name in ("go", "node"):
+    if name in ("go", "node", "java", "mvn"):
         (folder,) = [x for x in target.iterdir() if x.is_dir()]
         prepend(env, folder / "bin")
+        if name == "java":
+            env["JAVA_HOME"] = str(folder)
+            env["MAVEN_OPTS"] = "-Duser.home=" + env["HOME"]
     elif TOOLS[name].get("build") == "git":
         (folder,) = [x for x in target.iterdir() if x.is_dir()]
         run(

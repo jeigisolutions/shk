@@ -62,7 +62,7 @@ Six ways to run pytest. **Same structured output.**
 
 The hook leaves pipelines and redirections alone. If you ask for a specific format, such as `cargo check --message-format=json`, you get Cargo’s own output.
 
-✅ **518/518 invocation checks passed**, including cases where the hook should leave the command unchanged. [View the compatibility ledger →](docs/INVOCATIONS.md)
+✅ **534/534 invocation checks passed**, including cases where the hook should leave the command unchanged. [View the compatibility ledger →](docs/INVOCATIONS.md)
 
 ### Example outputs
 
@@ -88,6 +88,7 @@ Prefix any of these commands with `shk`, or [set up your agent](#work-in-your-ag
 |---|---|---|---|
 | **Rust** | `cargo check\|c`, `cargo build\|b`, `cargo clippy`, `cargo doc`, `cargo test\|t`, `cargo nextest run`, `cargo fmt --check`, `cargo deny check` | `VAR=VAL`, `env`, full paths, `cd <dir> && …`, Cargo global options | `--message-format=json`, `--format json`, `libtest` and nextest summaries, rustfmt diffs |
 | **Go** | `go test`, `go build` | `go -C <dir>`, `go test -v`, `go test ./...` | Test and build events from `-json` (Go 1.24+ for builds) |
+| **Maven** | `mvn test`, `./mvnw test` | `clean test`, `-B`, `-Dtest=…` | Fresh single-module Surefire XML with matching console totals. Keeps warnings and returns native output unless JSON saves at least 20% in bytes. |
 | **CTest** | `ctest` | `--test-dir`, `--output-on-failure`, `-R`, `-j` | Private JUnit XML with counts and failed test output. JSON must save at least 20% in bytes. |
 | **Go lint** | `golangci-lint run` (v2) | `--tests=false`, `--enable`, issue limits | Groups diagnostics and keeps suggested fixes when JSON saves at least 20% in bytes. Otherwise returns native text. |
 | **Python** | `pytest`, `ruff check`, `pyright`, `basedpyright` | `uv run`, `uvx`, `python -m`, `python3 -m`, `poetry run`, `pipenv run` | `--tb=short -r fE`, `--output-format=json`, `--outputjson` |

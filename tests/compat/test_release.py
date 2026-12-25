@@ -16,6 +16,22 @@ from release_tools import TOOLS, check_latest, resolve_one
 class ReleaseTests(unittest.TestCase):
     """Cover source selection, deterministic replay, contracts, privacy and publication."""
 
+    def test_jdk_and_maven_sources(self):
+        """Resolve the Linux JDK and only final Maven releases."""
+        data = {
+            "prerelease": False,
+            "draft": False,
+            "tag_name": "jdk-21.0.8+9",
+            "assets": [{
+                "name": "OpenJDK21U-jdk_x64_linux_hotspot_21.0.8_9.tar.gz",
+                "browser_download_url": "https://example.org/jdk.tar.gz",
+            }],
+        }
+        jdk = resolve_one(TOOLS["java"], json.dumps(data), "linux")
+        self.assertEqual(jdk["version"], "21.0.8")
+        xml = "<version>3.9.9</version><version>4.0.0-rc-3</version>"
+        self.assertEqual(resolve_one(TOOLS["mvn"], xml, "linux")["version"], "3.9.9")
+
     def test_setup_errors_keep_paths_private(self):
         """Only report the dependency category, never the build directory or command output."""
         from release_tools import setup_hint

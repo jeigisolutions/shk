@@ -1,13 +1,13 @@
 # Invocation compatibility ledger
 
-**518 of 518 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
+**534 of 534 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
 
 ## How to read the ledger
 
 - **Wrap** means the hook inserts `shk` while preserving the original arguments, quoting and shell assignments. The observed command shows the executable as `shk` for readability.
 - **Keep** means the hook leaves the original command unchanged. Examples include pipelines, explicitly requested formats and commands already wrapped by SHK.
 
-The [test matrix](../tests/compat/invocations.json) combines 53 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
+The [test matrix](../tests/compat/invocations.json) combines 54 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
 Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [release checks](RELEASE.md).
 
@@ -15,6 +15,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 
 | Ecosystem | Passed |
 |---|---:|
+| [Maven](#maven) | 16/16 |
 | [CTest](#ctest) | 15/15 |
 | [Python](#python) | 109/109 |
 | [Go](#go) | 34/34 |
@@ -27,7 +28,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Terraform and OpenTofu](#terraform-and-opentofu) | 32/32 |
 | [Kubernetes](#kubernetes) | 18/18 |
 | [Ansible](#ansible) | 9/9 |
-| **Total** | **518/518** |
+| **Total** | **534/534** |
 
 ## CTest
 
@@ -48,6 +49,27 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | `ctest --help` | Keep | `ctest --help` |
 | `ctest -S script.cmake` | Keep | `ctest -S script.cmake` |
 | `ctest --version` | Keep | `ctest --version` |
+
+## Maven
+
+| Invocation | Expected | Observed |
+|---|---|---|
+| `mvn test` | Wrap | `shk mvn test` |
+| `env CI=1 mvn test` | Wrap | `shk env CI=1 mvn test` |
+| `/opt/bin/mvn test` | Wrap | `shk /opt/bin/mvn test` |
+| `cd app && mvn test` | Wrap | `cd app && shk mvn test` |
+| `cd app && env A=1 B=2 /opt/bin/mvn test` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/mvn test` |
+| `mvn -o -B test` | Wrap | `shk mvn -o -B test` |
+| `./mvnw clean test` | Wrap | `shk ./mvnw clean test` |
+| `mvn -Dtest=PriceTest test` | Wrap | `shk mvn -Dtest=PriceTest test` |
+| `./mvnw -ntp test` | Wrap | `shk ./mvnw -ntp test` |
+| `mvn -q test` | Keep | `mvn -q test` |
+| `mvn verify` | Keep | `mvn verify` |
+| `mvn -DskipTests test` | Keep | `mvn -DskipTests test` |
+| `./mvnw --version` | Keep | `./mvnw --version` |
+| `mvn -pl module test` | Keep | `mvn -pl module test` |
+| `mvn test package` | Keep | `mvn test package` |
+| `mvn test -X` | Keep | `mvn test -X` |
 
 ## Python
 

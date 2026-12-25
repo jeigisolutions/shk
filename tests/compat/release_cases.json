@@ -1,5 +1,19 @@
 {
   "fixtures": {
+    "mvn": {
+      "files": {
+        "pom.xml": "<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>example</groupId><artifactId>probe</artifactId><version>1</version>\n  <dependencies><dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency></dependencies>\n  <properties><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties><build><plugins>\n    <plugin><artifactId>maven-resources-plugin</artifactId><version>3.3.1</version></plugin>\n    <plugin><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version><configuration><release>17</release></configuration></plugin>\n    <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version></plugin>\n  </plugins></build>\n</project>\n",
+        "src/test/java/PriceTest.java": "public class PriceTest { @org.junit.Test public void price() { org.junit.Assert.assertEquals(42,42); } }\n"
+      },
+      "setup": [
+        [
+          "mvn",
+          "-ntp",
+          "-B",
+          "test"
+        ]
+      ]
+    },
     "ctest": {
       "files": {
         "CTestTestfile.cmake": "add_test(price \"/usr/bin/true\")\n"
@@ -122,6 +136,41 @@
     }
   },
   "cases": [
+    {
+      "id": "mvn",
+      "tool": "mvn",
+      "fixture": "mvn",
+      "also": [
+        "java"
+      ],
+      "cmd": [
+        "mvn",
+        "-B",
+        "-o",
+        "test"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "passed": 1
+        }
+      },
+      "fail": {
+        "files": {
+          "src/test/java/PriceTest.java": "public class PriceTest { @org.junit.Test public void price() { org.junit.Assert.assertEquals(42,41); } }\n"
+        },
+        "shape": "json",
+        "equals": {
+          "failed": 1,
+          "failures.0.test": "PriceTest#price"
+        },
+        "contains": [
+          "42",
+          "41",
+          "PriceTest.java"
+        ]
+      }
+    },
     {
       "id": "ctest",
       "tool": "ctest",
