@@ -35,8 +35,8 @@
     {
       "id": "js",
       "label": "js/ts",
-      "summary": "biome lint | biome check | eslint | vitest run | jest | node --test",
-      "binaries": ["biome", "eslint", "vitest", "jest", "node"],
+      "summary": "tsc --noEmit | biome lint | biome check | eslint | vitest run | jest | node --test",
+      "binaries": ["tsc", "biome", "eslint", "vitest", "jest", "node"],
       "runners": ["npx", "npm", "bunx", "pnpm", "yarn"]
     },
     {

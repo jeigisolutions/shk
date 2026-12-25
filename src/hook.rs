@@ -380,10 +380,8 @@ mod tests {
     }
 
     #[test]
-    fn leaves_typescript_and_workflow_lists_alone() {
+    fn wraps_typescript_checks_but_leaves_builds_and_workflow_lists_alone() {
         for command in [
-            "tsc --noEmit",
-            "npx tsc --noEmit",
             "pnpm exec tsc",
             "env CI=true ./node_modules/.bin/tsc --build",
             "gh run list",
@@ -391,7 +389,12 @@ mod tests {
         ] {
             assert!(rewrite_command(command, "shk").is_none(), "{command}");
         }
-        for command in ["npx eslint src", "gh run view 42"] {
+        for command in [
+            "tsc --noEmit",
+            "npx tsc --noEmit",
+            "npx eslint src",
+            "gh run view 42",
+        ] {
             assert_eq!(
                 rewrite_command(command, "shk"),
                 Some(format!("shk {command}"))

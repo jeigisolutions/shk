@@ -1,13 +1,13 @@
 # Invocation compatibility ledger
 
-**450 of 450 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
+**469 of 469 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
 
 ## How to read the ledger
 
 - **Wrap** means the hook inserts `shk` while preserving the original arguments, quoting and shell assignments. The observed command shows the executable as `shk` for readability.
 - **Keep** means the hook leaves the original command unchanged. Examples include pipelines, explicitly requested formats and commands already wrapped by SHK.
 
-The [test matrix](../tests/compat/invocations.json) combines 49 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
+The [test matrix](../tests/compat/invocations.json) combines 50 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
 Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [compatibility runner](../tests/compat/run_compat.py).
 
@@ -18,7 +18,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Python](#python) | 86/86 |
 | [Go](#go) | 23/23 |
 | [Rust](#rust) | 93/93 |
-| [JavaScript and TypeScript](#javascript-and-typescript) | 91/91 |
+| [JavaScript and TypeScript](#javascript-and-typescript) | 110/110 |
 | [Xcode and Swift](#xcode-and-swift) | 47/47 |
 | [GitHub CLI](#github-cli) | 11/11 |
 | [Git](#git) | 25/25 |
@@ -26,7 +26,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Terraform and OpenTofu](#terraform-and-opentofu) | 32/32 |
 | [Kubernetes](#kubernetes) | 18/18 |
 | [Ansible](#ansible) | 9/9 |
-| **Total** | **450/450** |
+| **Total** | **469/469** |
 
 ## Python
 
@@ -299,7 +299,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | `pnpm exec node --test src.test.js` | Wrap | `shk pnpm exec node --test src.test.js` |
 | `jest --watch` | Keep | Unchanged |
 | `vitest` | Keep | Unchanged |
-| `tsc --noEmit` | Keep | Unchanged |
+| `tsc --build` | Keep | Unchanged |
 | `eslint --format json` | Keep | Unchanged |
 | `npm test` | Keep | Unchanged |
 | `npm exec --package vitest -- echo run` | Keep | Unchanged |
@@ -340,6 +340,25 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | `biome check --help` | Keep | Unchanged |
 | `npx @biomejs/biome check --reporter github` | Keep | Unchanged |
 | `biome check --verbose` | Keep | Unchanged |
+| `tsc --noEmit` | Wrap | `shk tsc --noEmit` |
+| `env CI=1 tsc --noEmit` | Wrap | `shk env CI=1 tsc --noEmit` |
+| `/opt/bin/tsc --noEmit` | Wrap | `shk /opt/bin/tsc --noEmit` |
+| `cd app && tsc --noEmit` | Wrap | `cd app && shk tsc --noEmit` |
+| `cd app && env A=1 B=2 /opt/bin/tsc --noEmit` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/tsc --noEmit` |
+| `npx tsc --noEmit` | Wrap | `shk npx tsc --noEmit` |
+| `npm exec -- tsc --noEmit` | Wrap | `shk npm exec -- tsc --noEmit` |
+| `pnpm exec tsc --noEmit` | Wrap | `shk pnpm exec tsc --noEmit` |
+| `yarn tsc --noEmit` | Wrap | `shk yarn tsc --noEmit` |
+| `bunx tsc --noEmit` | Wrap | `shk bunx tsc --noEmit` |
+| `./node_modules/.bin/tsc -p tsconfig.json --noEmit` | Wrap | `shk ./node_modules/.bin/tsc -p tsconfig.json --noEmit` |
+| `tsc` | Keep | Unchanged |
+| `tsc --noEmit false` | Keep | Unchanged |
+| `tsc --noEmit --pretty false` | Keep | Unchanged |
+| `tsc --noEmit --watch` | Keep | Unchanged |
+| `tsc -b --noEmit` | Keep | Unchanged |
+| `tsc --noEmit --listFiles` | Keep | Unchanged |
+| `tsc --noEmit --showConfig` | Keep | Unchanged |
+| `tsc --noEmit --extendedDiagnostics` | Keep | Unchanged |
 
 ## Xcode and Swift
 

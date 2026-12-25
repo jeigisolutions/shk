@@ -39,7 +39,7 @@ SHK identifies the command, runs the underlying tool and extracts the fields tha
 
 **SHK preserves the tool’s exit code.** Your agent can tell whether the command succeeded before it reads the report.
 
-Most checks print `OK` when they finish without errors or warnings. Clean `eslint`, `go build` and `cargo fmt --check` runs stay silent. Passing test suites report counts. When a test fails, SHK includes the failure details.
+Most checks print `OK` when they finish without errors or warnings. Clean `tsc --noEmit`, `eslint`, `go build` and `cargo fmt --check` runs stay silent. Passing test suites report counts. When a test fails, SHK includes the failure details.
 
 - **Read structured output directly.** SHK requests Cargo’s JSON diagnostics, Git’s porcelain status or Node’s TAP results when available.
 - **Parse tool-specific output.** For tools such as `pytest` and `xcodebuild`, SHK extracts test names, source locations and diagnostic messages from the log.
@@ -62,7 +62,7 @@ Six ways to run pytest. **Same structured output.**
 
 The hook leaves pipelines and redirections alone. If you ask for a specific format, such as `cargo check --message-format=json`, you get Cargo’s own output.
 
-✅ **450/450 invocation checks passed**, including cases where the hook should leave the command unchanged. [View the compatibility ledger →](docs/INVOCATIONS.md)
+✅ **469/469 invocation checks passed**, including cases where the hook should leave the command unchanged. [View the compatibility ledger →](docs/INVOCATIONS.md)
 
 ### Example outputs
 
@@ -89,7 +89,7 @@ Prefix any of these commands with `shk`, or [set up your agent](#work-in-your-ag
 | **Rust** | `cargo check\|c`, `cargo build\|b`, `cargo clippy`, `cargo doc`, `cargo test\|t`, `cargo nextest run`, `cargo fmt --check`, `cargo deny check` | `VAR=VAL`, `env`, full paths, `cd <dir> && …`, Cargo global options | `--message-format=json`, `--format json`, `libtest` and nextest summaries, rustfmt diffs |
 | **Go** | `go test`, `go build` | `go -C <dir>`, `go test -v`, `go test ./...` | Test and build events from `-json` (Go 1.24+ for builds) |
 | **Python** | `pytest`, `ruff check`, `pyright`, `basedpyright` | `uv run`, `uvx`, `python -m`, `python3 -m`, `poetry run`, `pipenv run` | `--tb=short -r fE`, `--output-format=json`, `--outputjson` |
-| **JS / TS** | `biome lint`, `biome check`, `eslint`, `vitest run`, `jest`, `node --test` | `npx`, `npm exec --`, `pnpm exec`, `yarn`, `yarn run`, `bunx` | Biome diagnostics and patches, JSON for unlimited runs, ESLint JSON, Vitest/Jest JSON, TAP |
+| **JS / TS** | `tsc --noEmit`, `biome lint`, `biome check`, `eslint`, `vitest run`, `jest`, `node --test` | `npx`, `npm exec --`, `pnpm exec`, `yarn`, `yarn run`, `bunx` | TypeScript groups repeated errors when JSON saves at least 20% in bytes. Biome diagnostics and patches, JSON for unlimited runs, ESLint JSON, Vitest/Jest JSON, TAP |
 | **Xcode / Swift** | `xcodebuild build\|test\|build-for-testing\|test-without-building\|analyze\|archive`, `swift build\|test` | `xcrun`, `env VAR=VAL`, full paths | Swift and Clang diagnostics, XCTest and Swift Testing results |
 | **Docker** | `docker build`, `docker buildx build`, `docker compose build` | `env VAR=VAL`, full paths | BuildKit `--progress=plain` |
 | **Terraform / OpenTofu** | `terraform\|tofu validate`, `plan`, `apply -auto-approve` | `-chdir=<dir>`, `env VAR=VAL`, full paths | `-json` reports and event streams |

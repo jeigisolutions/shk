@@ -31,7 +31,7 @@ Each measurement includes starting the release binary, sending the hook payload 
 | `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
 | `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
 
-The [invocation matrix](../tests/compat/invocations.json) covers 366 rewrites and 84 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+The [invocation matrix](../tests/compat/invocations.json) covers 377 rewrites and 92 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
 
 ## Additional adapter benchmarks
 
@@ -67,6 +67,20 @@ Biome 2.6.12 checked a clean file containing `export const answer = 42;` and 17 
 | `biome check --max-diagnostics=none src` | 118,006 | 118,007 | 118,057 | 48,451 | 1 |
 
 By default, Biome displayed 20 diagnostics per command. SHK kept each rule and location, with `unreported` counts of 340 for lint and 370 for check. Explicit numeric limits pass through unchanged. With `--max-diagnostics=none`, SHK used Biome’s JSON reporter for all 360 lint and 390 check diagnostics. The check results also include the displayed formatting and import patches (8 by default, 30 with no limit).
+
+### TypeScript
+
+TypeScript 5.9.3 checked the original clean and failing audit cases, a nested invoice type mismatch and eight repeated assignments. TypeScript 5.0.2 checked the same [Immer revision](https://github.com/immerjs/immer/tree/06364d1444eb72619418154391762dc589c65890) with `@types/node@24.3.1`. Its native output matched the earlier capture exactly. All 42 errors came from dependency declarations.
+
+| Workload | Native | RTK | TRS | SHK | Exit |
+|---|---:|---:|---:|---:|---:|
+| `tsc --noEmit`, clean | 0 | 7 | 0 | 0 | 0 |
+| `tsc --noEmit`, one error | 27 | 38 | 84 | 27 | 2 |
+| `tsc --noEmit`, nested type mismatch | 63 | 74 | 84 | 63 | 2 |
+| `tsc --noEmit`, eight identical errors | 216 | 251 | 154 | 68 | 2 |
+| `tsc --noEmit`, Immer | 1,637 | 1,710 | 716 | 726 | 2 |
+
+SHK kept the first three outputs byte for byte. It grouped the 42 Immer errors into eight distinct code and message pairs across 18 files. Expanding the grouped results reproduced every code, message, file, line and column in both workloads. The adapter requires at least 20% savings in serialized bytes before switching to JSON. Token counts include log file paths.
 
 ## Historical measurements
 

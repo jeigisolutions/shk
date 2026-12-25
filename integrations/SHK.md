@@ -4,7 +4,7 @@ Use `shk` to get compact output on noisy dev commands (works alongside or withou
 
 ## Rule
 
-Prefix **only** supported commands with `shk` (do not wrap `cat`, `sed`, `rg`, `git diff`, `tsc`, `gh run list`, etc.):
+Prefix **only** supported commands with `shk` (do not wrap `cat`, `sed`, `rg`, `git diff`, `tsc --build`, `gh run list`, etc.):
 
 ```bash
 shk cargo check | build | clippy | doc | test | nextest run | fmt --check | deny check
@@ -12,6 +12,7 @@ shk go test | build
 shk git status | log | merge
 shk pytest | python -m pytest | uv run pytest
 shk ruff check | pyright | basedpyright
+shk tsc --noEmit
 shk biome lint | check
 shk eslint | vitest run | jest | node --test
 shk xcodebuild build | test | build-for-testing | analyze | archive
@@ -25,6 +26,7 @@ shk gh pr checks | run view
 
 - Supports `env VAR=VAL ...`, full binary paths, and `git -C <dir>`.
 - Keep shell assignments before SHK (`CI=1 shk cargo --offline test`). The hook understands quoted paths, a single leading `cd … &&`, Python and JS runners, and `xcrun`. Pipelines, redirections and explicit Cargo message formats stay native.
+- `tsc --noEmit` stays silent on success. SHK groups repeated errors when the JSON saves at least 20% in bytes. Otherwise it preserves native output.
 - Clean `cargo fmt --check`, `go build` and `eslint` runs are silent. Check their exit code. Other clean diagnostic commands print `OK`. Warnings, failures and test totals use JSON. Use `--pretty` for JSON on clean checks too.
 - Passing tests report `passed` and any other nonzero counts. Use `--pretty` for `totals` and duration.
 - Read `git log` and Ruff rows using `cols`. Top-level `author`, `date` or `file` applies to every row.

@@ -1,6 +1,7 @@
 pub mod biome;
 pub mod eslint;
 pub mod node_test;
+pub mod tsc;
 pub mod vitest;
 
 use std::env;
@@ -15,6 +16,7 @@ use crate::util::{has_help_or_version, spawn_or_emit_fail, unwrap_js_runner};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JsMode {
+    Tsc,
     Biome,
     Eslint,
     Vitest,
@@ -22,14 +24,14 @@ pub enum JsMode {
     NodeTest,
 }
 
-/// Detects JS/TS check & test tools (`biome lint|check`, `eslint`, `vitest run`, `jest`, `node --test`)
+/// Detects JS/TS check & test tools (`tsc --noEmit`, `biome lint|check`, `eslint`, `vitest run`, `jest`, `node --test`)
 /// directly or via `npx`, `pnpm exec`, `pnpm dlx`, `bunx`, `yarn`.
 /// Returns `(mode, insert_idx)` where machine-readable flags can be injected into `args`.
 pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)> {
     let (tool, start_idx) = unwrap_js_runner(
         program,
         args,
-        &["biome", "eslint", "vitest", "jest", "node"],
+        &["tsc", "biome", "eslint", "vitest", "jest", "node"],
     )?;
     if tool == "node" {
         let options = &args[start_idx..];
@@ -69,6 +71,7 @@ pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)>
     }
 
     match tool {
+        "tsc" => tsc::supported(tool_args).then_some((JsMode::Tsc, start_idx)),
         "biome" => biome::detect(tool_args).map(|offset| (JsMode::Biome, start_idx + offset)),
         "eslint" => {
             if tool_args.iter().any(|a| {
@@ -147,6 +150,7 @@ pub fn run_js(
     let mut vitest_report_file: Option<TempReportFile> = None;
 
     match mode {
+        JsMode::Tsc => {}
         JsMode::Biome => full_args.extend(
             biome::reporter_flags(&args[insert_idx - 1..])
                 .iter()
@@ -173,7 +177,7 @@ pub fn run_js(
     full_args.extend_from_slice(&args[insert_idx..]);
 
     let Ok(captured) = (match mode {
-        JsMode::Biome | JsMode::Eslint => {
+        JsMode::Tsc | JsMode::Biome | JsMode::Eslint => {
             spawn_or_emit_fail(program, env_vars, &full_args, pretty, |msg| {
                 CheckReport::fail_single(msg, 0.0)
             })
@@ -189,6 +193,7 @@ pub fn run_js(
 
     let cwd = env::current_dir().ok();
     match mode {
+        JsMode::Tsc => tsc::emit(&captured, pretty),
         JsMode::Biome => biome::emit(&captured, pretty),
         JsMode::Eslint => {
             emit_eslint(
@@ -253,7 +258,7 @@ mod tests {
 
     #[test]
     fn detects_js_ts_tools_and_wrappers() {
-        assert!(detect_js_mode("tsc", &s(&["--noEmit"])).is_none());
+        assert!(detect_js_mode("tsc", &s(&["--noEmit"])).is_some());
         assert_eq!(
             detect_js_mode("npx", &s(&["--no-install", "eslint", "src/"])),
             Some((JsMode::Eslint, 2))
@@ -277,7 +282,7 @@ mod tests {
         assert!(detect_js_mode("vitest", &s(&[])).is_none());
         assert!(detect_js_mode("vitest", &s(&["tests/"])).is_none());
         assert!(detect_js_mode("jest", &s(&["--watch"])).is_none());
-        assert!(detect_js_mode("npx", &s(&["tsc", "--noEmit"])).is_none());
+        assert!(detect_js_mode("npx", &s(&["tsc", "--noEmit", "--watch"])).is_none());
         assert!(detect_js_mode("eslint", &s(&["--format", "stylish", "."])).is_none());
         assert!(detect_js_mode("node", &s(&["server.mjs"])).is_none());
     }
