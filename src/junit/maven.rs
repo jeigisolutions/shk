@@ -60,7 +60,7 @@ pub(super) fn extract(tests: Tests, out: &CapturedOutput) -> Option<Value> {
         {
             plugins[plugin]["selected"] = v.into();
         }
-        if line == end {
+        if line == end || (failed && line == "[ERROR] BUILD FAILURE") {
             projects += 1;
         }
         if line.starts_with("[INFO] Reactor Summary")

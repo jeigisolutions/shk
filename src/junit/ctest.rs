@@ -71,7 +71,9 @@ pub(super) fn extract(xml: &str, out: &CapturedOutput) -> Option<Value> {
     let mut results = 0;
     let mut summary = false;
     for line in console.lines().map(str::trim) {
-        if line.ends_with(&suffix) {
+        if line.ends_with(&suffix)
+            || (failed == 0 && line == format!("100% tests passed out of {}", tests.total))
+        {
             summary = true;
         } else if line.split_whitespace().nth(1) == Some("Test")
             && line

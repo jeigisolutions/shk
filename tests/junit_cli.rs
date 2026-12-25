@@ -271,3 +271,30 @@ fn gradle_success_keeps_warnings_and_skips() {
     });
     assert_eq!(old.stdout, log.as_bytes());
 }
+
+#[test]
+fn ctest_accepts_short_success_summary_only_with_matching_xml() {
+    let short = NATIVE.replace("passed, 0 tests failed", "passed");
+    let out = invoke("ctest", &[], WRITE, &short, REPORT, 0);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&out.stdout).unwrap(),
+        json!({"passed":1})
+    );
+    let mismatch = short.replace("out of 1", "out of 2");
+    assert_eq!(
+        invoke("ctest", &[], WRITE, &mismatch, REPORT, 0).stdout,
+        mismatch.as_bytes()
+    );
+}
+
+#[test]
+fn maven_310_error_level_still_requires_a_surefire_failure() {
+    let fail = MVN_FAIL.replace("[INFO] BUILD FAILURE", "[ERROR] BUILD FAILURE");
+    let log = format!("{}{fail}", "[INFO] Running Price\n".repeat(30));
+    java_failure(invoke("mvn", &["test"], MVN_WRITE, &log, JAVA_FAIL, 1));
+    let compiler = log.replace("surefire", "compiler");
+    assert_eq!(
+        invoke("mvn", &["test"], MVN_WRITE, &compiler, JAVA_FAIL, 1).stdout,
+        compiler.as_bytes()
+    );
+}
