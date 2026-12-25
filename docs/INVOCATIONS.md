@@ -1,13 +1,13 @@
 # Invocation compatibility ledger
 
-**423 of 423 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
+**450 of 450 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
 
 ## How to read the ledger
 
 - **Wrap** means the hook inserts `shk` while preserving the original arguments, quoting and shell assignments. The observed command shows the executable as `shk` for readability.
 - **Keep** means the hook leaves the original command unchanged. Examples include pipelines, explicitly requested formats and commands already wrapped by SHK.
 
-The [test matrix](../tests/compat/invocations.json) combines 47 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
+The [test matrix](../tests/compat/invocations.json) combines 49 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
 Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [compatibility runner](../tests/compat/run_compat.py).
 
@@ -18,7 +18,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Python](#python) | 86/86 |
 | [Go](#go) | 23/23 |
 | [Rust](#rust) | 93/93 |
-| [JavaScript and TypeScript](#javascript-and-typescript) | 64/64 |
+| [JavaScript and TypeScript](#javascript-and-typescript) | 91/91 |
 | [Xcode and Swift](#xcode-and-swift) | 47/47 |
 | [GitHub CLI](#github-cli) | 11/11 |
 | [Git](#git) | 25/25 |
@@ -26,7 +26,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Terraform and OpenTofu](#terraform-and-opentofu) | 32/32 |
 | [Kubernetes](#kubernetes) | 18/18 |
 | [Ansible](#ansible) | 9/9 |
-| **Total** | **423/423** |
+| **Total** | **450/450** |
 
 ## Python
 
@@ -313,6 +313,33 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | `yarn run jest --json` | Keep | Unchanged |
 | `npx jest --outputFile=result.json` | Keep | Unchanged |
 | `node --eval "console.log(1)" --test` | Keep | Unchanged |
+| `biome lint src` | Wrap | `shk biome lint src` |
+| `biome check src` | Wrap | `shk biome check src` |
+| `env CI=1 biome lint src` | Wrap | `shk env CI=1 biome lint src` |
+| `env CI=1 biome check src` | Wrap | `shk env CI=1 biome check src` |
+| `/opt/bin/biome lint src` | Wrap | `shk /opt/bin/biome lint src` |
+| `/opt/bin/biome check src` | Wrap | `shk /opt/bin/biome check src` |
+| `cd app && biome lint src` | Wrap | `cd app && shk biome lint src` |
+| `cd app && biome check src` | Wrap | `cd app && shk biome check src` |
+| `cd app && env A=1 B=2 /opt/bin/biome lint src` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/biome lint src` |
+| `cd app && env A=1 B=2 /opt/bin/biome check src` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/biome check src` |
+| `npx @biomejs/biome check .` | Wrap | `shk npx @biomejs/biome check .` |
+| `npx @biomejs/biome@2 lint src` | Wrap | `shk npx @biomejs/biome@2 lint src` |
+| `npm exec -- biome check .` | Wrap | `shk npm exec -- biome check .` |
+| `pnpm exec biome lint src` | Wrap | `shk pnpm exec biome lint src` |
+| `pnpm dlx @biomejs/biome check .` | Wrap | `shk pnpm dlx @biomejs/biome check .` |
+| `yarn biome check src` | Wrap | `shk yarn biome check src` |
+| `bunx @biomejs/biome lint src` | Wrap | `shk bunx @biomejs/biome lint src` |
+| `biome lint --reporter=json` | Keep | Unchanged |
+| `biome check --reporter-file=report.txt` | Keep | Unchanged |
+| `biome check --write` | Keep | Unchanged |
+| `biome lint --fix` | Keep | Unchanged |
+| `biome check --stdin-file-path=file.ts` | Keep | Unchanged |
+| `biome lint --max-diagnostics=5` | Keep | Unchanged |
+| `biome format src` | Keep | Unchanged |
+| `biome check --help` | Keep | Unchanged |
+| `npx @biomejs/biome check --reporter github` | Keep | Unchanged |
+| `biome check --verbose` | Keep | Unchanged |
 
 ## Xcode and Swift
 

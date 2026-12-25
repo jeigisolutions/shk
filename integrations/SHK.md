@@ -12,6 +12,7 @@ shk go test | build
 shk git status | log | merge
 shk pytest | python -m pytest | uv run pytest
 shk ruff check | pyright | basedpyright
+shk biome lint | check
 shk eslint | vitest run | jest | node --test
 shk xcodebuild build | test | build-for-testing | analyze | archive
 shk swift build | test

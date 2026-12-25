@@ -1,3 +1,4 @@
+pub mod biome;
 pub mod eslint;
 pub mod node_test;
 pub mod vitest;
@@ -14,17 +15,22 @@ use crate::util::{has_help_or_version, spawn_or_emit_fail, unwrap_js_runner};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JsMode {
+    Biome,
     Eslint,
     Vitest,
     Jest,
     NodeTest,
 }
 
-/// Detects JS/TS check & test tools (`eslint`, `vitest run`, `jest`, `node --test`)
+/// Detects JS/TS check & test tools (`biome lint|check`, `eslint`, `vitest run`, `jest`, `node --test`)
 /// directly or via `npx`, `pnpm exec`, `pnpm dlx`, `bunx`, `yarn`.
 /// Returns `(mode, insert_idx)` where machine-readable flags can be injected into `args`.
 pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)> {
-    let (tool, start_idx) = unwrap_js_runner(program, args, &["eslint", "vitest", "jest", "node"])?;
+    let (tool, start_idx) = unwrap_js_runner(
+        program,
+        args,
+        &["biome", "eslint", "vitest", "jest", "node"],
+    )?;
     if tool == "node" {
         let options = &args[start_idx..];
         let mut test_idx = 0;
@@ -63,6 +69,7 @@ pub fn detect_js_mode(program: &str, args: &[String]) -> Option<(JsMode, usize)>
     }
 
     match tool {
+        "biome" => biome::detect(tool_args).map(|offset| (JsMode::Biome, start_idx + offset)),
         "eslint" => {
             if tool_args.iter().any(|a| {
                 matches!(a.as_str(), "-f" | "--format" | "--print-config")
@@ -140,6 +147,11 @@ pub fn run_js(
     let mut vitest_report_file: Option<TempReportFile> = None;
 
     match mode {
+        JsMode::Biome => full_args.extend(
+            biome::reporter_flags(&args[insert_idx - 1..])
+                .iter()
+                .map(|s| s.to_string()),
+        ),
         JsMode::Eslint => {
             full_args.push("--format".to_string());
             full_args.push("json".to_string());
@@ -161,9 +173,11 @@ pub fn run_js(
     full_args.extend_from_slice(&args[insert_idx..]);
 
     let Ok(captured) = (match mode {
-        JsMode::Eslint => spawn_or_emit_fail(program, env_vars, &full_args, pretty, |msg| {
-            CheckReport::fail_single(msg, 0.0)
-        }),
+        JsMode::Biome | JsMode::Eslint => {
+            spawn_or_emit_fail(program, env_vars, &full_args, pretty, |msg| {
+                CheckReport::fail_single(msg, 0.0)
+            })
+        }
         JsMode::Vitest | JsMode::Jest | JsMode::NodeTest => {
             spawn_or_emit_fail(program, env_vars, &full_args, pretty, |msg| {
                 TestReport::fail_single(program, msg, 0.0)
@@ -175,6 +189,7 @@ pub fn run_js(
 
     let cwd = env::current_dir().ok();
     match mode {
+        JsMode::Biome => biome::emit(&captured, pretty),
         JsMode::Eslint => {
             emit_eslint(
                 &captured.stdout,

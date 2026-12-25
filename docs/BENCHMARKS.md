@@ -31,7 +31,7 @@ Each measurement includes starting the release binary, sending the hook payload 
 | `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
 | `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
 
-The [invocation matrix](../tests/compat/invocations.json) covers 349 rewrites and 74 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+The [invocation matrix](../tests/compat/invocations.json) covers 366 rewrites and 84 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
 
 ## Additional adapter benchmarks
 
@@ -52,6 +52,21 @@ Go 1.25.6 ran the standard library’s `encoding/json` package with a warm cache
 | `go build`, eight identical type errors | 214 | 214 | 57 | 76 | 1 |
 
 A clean build stays silent. The single compiler error costs extra tokens for the package, file, line, column and message fields. Repeated errors share the message and retain every position.
+
+### Biome
+
+Biome 2.6.12 checked a clean file containing `export const answer = 42;` and 17 files in [Immer](https://github.com/immerjs/immer/tree/06364d1444eb72619418154391762dc589c65890/src). Each run used `RAYON_NUM_THREADS=1` to stabilize diagnostic order.
+
+| Workload | Native | RTK | TRS | SHK | Exit |
+|---|---:|---:|---:|---:|---:|
+| `biome lint answer.js`, clean | 15 | 16 | 15 | 2 | 0 |
+| `biome check answer.js`, clean | 15 | 16 | 15 | 2 | 0 |
+| `biome lint src` | 4,926 | 4,927 | 4,972 | 878 | 1 |
+| `biome check src` | 10,504 | 10,505 | 10,549 | 8,241 | 1 |
+| `biome lint --max-diagnostics=none src` | 80,652 | 80,653 | 80,704 | 8,351 | 1 |
+| `biome check --max-diagnostics=none src` | 118,006 | 118,007 | 118,057 | 48,451 | 1 |
+
+By default, Biome displayed 20 diagnostics per command. SHK kept each rule and location, with `unreported` counts of 340 for lint and 370 for check. Explicit numeric limits pass through unchanged. With `--max-diagnostics=none`, SHK used Biome’s JSON reporter for all 360 lint and 390 check diagnostics. The check results also include the displayed formatting and import patches (8 by default, 30 with no limit).
 
 ## Historical measurements
 

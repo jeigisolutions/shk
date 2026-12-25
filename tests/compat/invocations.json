@@ -1,5 +1,7 @@
 {
   "commands": [
+    "biome lint src",
+    "biome check src",
     "go test ./...",
     "go build ./...",
     "cargo check",
@@ -56,6 +58,13 @@
     "cd app && env A=1 B=2 /opt/bin/"
   ],
   "runners": [
+    "npx @biomejs/biome check .",
+    "npx @biomejs/biome@2 lint src",
+    "npm exec -- biome check .",
+    "pnpm exec biome lint src",
+    "pnpm dlx @biomejs/biome check .",
+    "yarn biome check src",
+    "bunx @biomejs/biome lint src",
     "go -C api test -v ./...",
     "go test -C src -run TestPrice",
     "go -C=api build .",
@@ -192,6 +201,16 @@
     ]
   ],
   "passthrough": [
+    "biome lint --reporter=json",
+    "biome check --reporter-file=report.txt",
+    "biome check --write",
+    "biome lint --fix",
+    "biome check --stdin-file-path=file.ts",
+    "biome lint --max-diagnostics=5",
+    "biome format src",
+    "biome check --help",
+    "npx @biomejs/biome check --reporter github",
+    "biome check --verbose",
     "go test -json ./...",
     "go build -json",
     "go test -list .",
