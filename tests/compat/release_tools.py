@@ -39,6 +39,28 @@ def executable(argv, env):
     return [path, *argv[1:]]
 
 
+def setup_hint(log):
+    """Expose only allowlisted failure categories in CI. Keep the tool's log private."""
+    for marker, reason in (
+        ("curl/curl.h", "libcurl headers"),
+        ("expat.h", "Expat headers"),
+        ("zlib.h", "zlib headers"),
+        ("openssl/", "OpenSSL headers"),
+        ("No space left on device", "insufficient disk space"),
+        ("No such file or directory", "missing build input"),
+        ("error: failed to", "Cargo build failure"),
+        ("Permission denied", "permission error"),
+        ("Could not resolve host", "DNS resolution failed"),
+        ("The requested URL returned error: 404", "artifact not found"),
+        ("The requested URL returned error: 403", "download denied"),
+        ("The requested URL returned error: 429", "rate limited"),
+        ("No solution found", "dependency resolution failed"),
+    ):
+        if marker in log:
+            return reason
+    return "see private setup-failure.log"
+
+
 def run(argv, cwd, env=None, timeout=600):
     """Check setup commands, retaining their errors on failure."""
     p = subprocess.run(
@@ -52,7 +74,9 @@ def run(argv, cwd, env=None, timeout=600):
     )
     if p.returncode:
         (cwd / "setup-failure.log").write_text(p.stdout + p.stderr, encoding="utf-8")
-        raise ValueError(f"{Path(argv[0]).name} exited {p.returncode}")
+        raise ValueError(
+            f"{Path(argv[0]).name} exited {p.returncode} ({setup_hint(p.stderr + p.stdout)})"
+        )
     return p.stdout or p.stderr
 
 
@@ -420,6 +444,7 @@ def provision(root, locked, fresh):
     for name, row in locked.items():
         spec = TOOLS[name]
         kind = spec["kind"]
+        print("Provisioning", name, row["version"], flush=True)
         if kind == "rust":
             manifest = root / "rust.toml"
             fetch(row["url"], manifest)

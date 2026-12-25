@@ -50,6 +50,12 @@ jobs:
           git worktree add --detach target/previous "$prior"
           cargo build --locked --release --manifest-path target/previous/Cargo.toml --target-dir target/prior-build
           echo "PREVIOUS_TAG=$prior" >> "$GITHUB_ENV"
+      - name: Install build dependencies for upstream Git
+        if: matrix.lane == 'linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential libcurl4-openssl-dev libexpat1-dev libssl-dev zlib1g-dev
       - name: Resolve and compare both tool generations
         run: |
           set -euo pipefail

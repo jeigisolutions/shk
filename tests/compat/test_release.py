@@ -16,6 +16,18 @@ from release_tools import TOOLS, check_latest, resolve_one
 class ReleaseTests(unittest.TestCase):
     """Cover source selection, deterministic replay, contracts, privacy and publication."""
 
+    def test_setup_errors_keep_paths_private(self):
+        """Only report the dependency category, never the build directory or command output."""
+        from release_tools import setup_hint
+
+        self.assertEqual(
+            setup_hint(
+                "private-path: fatal error: curl/curl.h: No such file or directory"
+            ),
+            "libcurl headers",
+        )
+        self.assertNotIn("private-path", setup_hint("failure at private-path"))
+
     def test_inventory(self):
         """Every tool has a platform and both paths. Removing coverage fails."""
         inventory()
