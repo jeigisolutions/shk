@@ -118,6 +118,8 @@ const JAVA_PASS: &str = r#"<testsuite tests="2" failures="0" errors="0" skipped=
 const JAVA_FAIL: &str = r#"<testsuite tests="1" failures="1" errors="0" skipped="0"><testcase classname="Price" name="price"><failure type="AssertionError" message="expected &lt;42&gt; but was &lt;41&gt;"><![CDATA[AssertionError: expected <42> but was <41>
     at Price.price(Price.java:7)
     at org.junit.Assert.fail(Assert.java:4)
+    at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+    at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
 Caused by: wrong price]]></failure></testcase></testsuite>"#;
 const MVN_WRITE: &str = r#"mkdir -p target/surefire-reports
 printf '%s' "$XML" >target/surefire-reports/TEST-Price.xml"#;
@@ -196,4 +198,76 @@ fn maven_plugin_warnings_keep_selected_and_rejected_versions() {
         v["incompatiblePlugins"]["tool:compiler"],
         json!({"requires":{"4":"4"},"running":"3","selected":"3"})
     );
+}
+
+const GRADLE_WRITE: &str = r#"mkdir -p build/test-results/test
+printf '%s' "$XML" >build/test-results/test/TEST-Price.xml"#;
+const GRADLE_FAIL: &str =
+    "> Task :test FAILED\nPrice > price FAILED\n    AssertionError at Price.java:7\n";
+const GRADLE_ERR: &str = "1 test completed, 1 failed\nFAILURE: Build failed with an exception.\n* What went wrong:\nExecution failed for task ':test'.\n> There were failing tests. See the report at: file:///project/build/reports/tests/test/index.html\n* Try:\n> Run with --scan to get full insights.\nBUILD FAILED in 1s\n";
+fn gradle_failure(stderr: &str) -> Output {
+    let script = format!("{GRADLE_WRITE}\ncat >&2 <<'END'\n{stderr}END");
+    invoke(
+        "gradlew",
+        &["clean", "test"],
+        &script,
+        GRADLE_FAIL,
+        JAVA_FAIL,
+        1,
+    )
+}
+#[test]
+fn gradle_extracts_comparison_missing_from_console() {
+    let out = gradle_failure(GRADLE_ERR);
+    assert!(out.stderr.is_empty());
+    java_failure(out);
+}
+#[test]
+fn gradle_other_errors_and_inconsistent_totals_preserve_both_streams() {
+    for err in [
+        format!("IMPORTANT\n{GRADLE_ERR}"),
+        GRADLE_ERR.replace("1 test completed", "3 tests completed"),
+        GRADLE_ERR.replace(":test", ":compileJava"),
+    ] {
+        let out = gradle_failure(&err);
+        assert_eq!(out.stderr, err.as_bytes());
+        assert_eq!(out.stdout, GRADLE_FAIL.as_bytes());
+    }
+}
+#[test]
+fn gradle_cached_or_unrelated_tasks_never_report_success_from_xml() {
+    for task in [
+        ":test UP-TO-DATE",
+        ":test NO-SOURCE",
+        ":test FROM-CACHE",
+        ":other:test",
+        ":test SKIPPED",
+        ":test\n> Task :child:test",
+    ] {
+        let log = format!("> Task :compileJava\n> Task {task}\nBUILD SUCCESSFUL in 1s\n");
+        let out = invoke("gradle", &["test"], GRADLE_WRITE, &log, JAVA_PASS, 0);
+        assert_eq!(out.stdout, log.as_bytes());
+    }
+}
+#[test]
+fn gradle_success_keeps_warnings_and_skips() {
+    let log = "> Task :compileJava\n> Task :test\nDeprecated Gradle features\nBUILD SUCCESSFUL in 499ms\n3 actionable tasks: 3 executed\n";
+    let out = invoke(
+        "gradle",
+        &["test", "--tests", "Price"],
+        GRADLE_WRITE,
+        log,
+        JAVA_PASS,
+        0,
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&out.stdout).unwrap(),
+        json!({"passed":1,"skipped":1,"output":"Deprecated Gradle features"})
+    );
+    let old = prepared("gradle", &["test"], ":", log, "", 0, |dir| {
+        let reports = dir.join("build/test-results/test");
+        fs::create_dir_all(&reports).unwrap();
+        fs::write(reports.join("TEST-Price.xml"), JAVA_PASS).unwrap();
+    });
+    assert_eq!(old.stdout, log.as_bytes());
 }

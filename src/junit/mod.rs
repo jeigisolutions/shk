@@ -1,5 +1,6 @@
 //! One execution, with the original streams available for a conservative fallback.
 mod ctest;
+mod gradle;
 mod java;
 mod maven;
 use crate::report::{ReportFile, worthwhile};
@@ -10,11 +11,13 @@ use serde_json::{Value, json};
 pub enum Runner {
     Ctest,
     Maven,
+    Gradle,
 }
 
 impl Runner {
     pub fn detect(id: &str, args: &[String]) -> Option<Self> {
         match id {
+            "gradle" if gradle::supported(args) => Some(Self::Gradle),
             "mvn" if maven::supported(args) => Some(Self::Maven),
             "ctest" if ctest::supported(args) => Some(Self::Ctest),
             _ => None,
@@ -29,13 +32,21 @@ impl Runner {
         pretty: bool,
     ) -> i32 {
         match self {
+            Self::Gradle => run_java(
+                "build/test-results/test",
+                program,
+                vars,
+                args,
+                pretty,
+                gradle::extract,
+            ),
             Self::Maven => run_java(
                 "target/surefire-reports",
                 program,
                 vars,
                 args,
                 pretty,
-                maven::extract,
+                |tests, out| Some((maven::extract(tests, out)?, false)),
             ),
             Self::Ctest => {
                 let Some(file) = ReportFile::new("junit.xml").filter(|f| f.0.is_absolute()) else {
@@ -47,7 +58,7 @@ impl Runner {
                 let mut cmd = args.to_vec();
                 cmd.extend(["--output-junit".to_string(), path.to_string()]);
                 execute(program, vars, &cmd, pretty, |out| {
-                    ctest::extract(&file.read()?, out)
+                    Some((ctest::extract(&file.read()?, out)?, false))
                 })
             }
         }
@@ -60,7 +71,7 @@ fn run_java(
     vars: &[(String, String)],
     args: &[String],
     pretty: bool,
-    extract: fn(Tests, &CapturedOutput) -> Option<Value>,
+    extract: fn(Tests, &CapturedOutput) -> Option<(Value, bool)>,
 ) -> i32 {
     let Some(snapshot) = java::Snapshot::take(dir) else {
         return passthrough(program, vars, args);
@@ -75,7 +86,7 @@ fn execute(
     vars: &[(String, String)],
     args: &[String],
     pretty: bool,
-    extract: impl FnOnce(&CapturedOutput) -> Option<Value>,
+    extract: impl FnOnce(&CapturedOutput) -> Option<(Value, bool)>,
 ) -> i32 {
     let out = match spawn_captured(program, vars, args) {
         Ok(out) => out,
@@ -84,13 +95,19 @@ fn execute(
             return 127;
         }
     };
-    let text = extract(&out).map(|v| crate::schema::to_json(&v, pretty));
-    let err = out.stderr.len();
-    if let Some(text) = text.filter(|s| worthwhile(out.stdout.len() + err, s.len() + 1 + err)) {
-        println!("{text}");
-    } else {
-        print!("{}", out.stdout);
+    if let Some((value, consumes_stderr)) = extract(&out) {
+        let text = crate::schema::to_json(&value, pretty);
+        let err = if consumes_stderr { "" } else { &out.stderr };
+        if worthwhile(
+            out.stdout.len() + out.stderr.len(),
+            text.len() + 1 + err.len(),
+        ) {
+            println!("{text}");
+            eprint!("{err}");
+            return out.exit_code;
+        }
     }
+    print!("{}", out.stdout);
     eprint!("{}", out.stderr);
     out.exit_code
 }

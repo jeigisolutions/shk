@@ -1,5 +1,6 @@
 {
   "commands": [
+    "gradle test",
     "mvn test",
     "ctest",
     "pylint src",
@@ -63,6 +64,11 @@
     "cd app && env A=1 B=2 /opt/bin/"
   ],
   "runners": [
+    "./gradlew test",
+    "./gradlew --offline clean test",
+    "gradle --console=plain test",
+    "gradle test --tests 'PriceTest.*'",
+    "./gradlew :test",
     "mvn -o -B test",
     "./mvnw clean test",
     "mvn -Dtest=PriceTest test",
@@ -230,6 +236,15 @@
     ]
   ],
   "passthrough": [
+    "gradle tasks",
+    "gradle --version",
+    "gradle test --continuous",
+    "gradle :app:test",
+    "./gradlew build",
+    "./gradlew test --scan",
+    "gradle test --info",
+    "gradle test --dry-run",
+    "gradle test --console=rich",
     "mvn -q test",
     "mvn verify",
     "mvn -DskipTests test",

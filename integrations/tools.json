@@ -1,6 +1,17 @@
 {
   "tools": [
     {
+      "id": "gradle",
+      "label": "gradle",
+      "summary": "test (JUnit XML)",
+      "binaries": [
+        "gradle"
+      ],
+      "runners": [
+        "gradlew"
+      ]
+    },
+    {
       "id": "mvn",
       "label": "mvn",
       "summary": "test (Surefire)",

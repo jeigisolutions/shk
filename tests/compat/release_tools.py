@@ -140,7 +140,15 @@ def resolve_one(tool, text, lane):
         )
     else:
         data = json.loads(text)
-        if kind == "temurin":
+        if kind == "gradle":
+            require(
+                data["current"] and data["released"] and not data["snapshot"]
+                and not data["broken"] and not data["rcFor"],
+                "Unstable Gradle",
+            )
+            v = data["version"]
+            info.update(url=data["downloadUrl"], sha256=data["checksum"])
+        elif kind == "temurin":
             require(not data["prerelease"] and not data["draft"], "Unstable JDK")
             (asset,) = [
                 a for a in data["assets"]
@@ -377,6 +385,8 @@ def archive(root, env, name, row, fresh):
             t.extractall(target, filter="data")
     else:
         src.rename(target / name)
+    if name == "gradle":
+        env["GRADLE_USER_HOME"] = str(root / "home" / ".gradle")
     if name in ("go", "node", "java", "mvn"):
         (folder,) = [x for x in target.iterdir() if x.is_dir()]
         prepend(env, folder / "bin")

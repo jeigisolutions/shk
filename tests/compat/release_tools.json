@@ -1,4 +1,15 @@
 {
+  "gradle": {
+    "kind": "gradle",
+    "source": "https://services.gradle.org/versions/current",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "gradle",
+      "--version"
+    ]
+  },
   "java": {
     "kind": "temurin",
     "source": "https://api.github.com/repos/adoptium/temurin21-binaries/releases/latest",

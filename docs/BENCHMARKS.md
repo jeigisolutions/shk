@@ -31,7 +31,7 @@ Each measurement includes starting the release binary, sending the hook payload 
 | `cargo test` | Rewrite | 1.88 ms | 2.02 ms |
 | `git diff` | Leave unchanged | 1.85 ms | 1.97 ms |
 
-The [invocation matrix](../tests/compat/invocations.json) covers 415 rewrites and 119 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
+The [invocation matrix](../tests/compat/invocations.json) covers 425 rewrites and 128 passthroughs. Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
 
 ## Additional adapter benchmarks
 
@@ -373,3 +373,15 @@ Changing the expected 42 to 41 in `test/args-test.cc:19` broke `args_test.basic`
 | Compilation failed before tests | 1,365 | 1,365 | 1 |
 
 Changing the expected cookie position from 25 to 24 triggered a JUnit comparison failure. SHK returned the comparison and application frame, grouped eight plugin compatibility warnings and retained stderr. Returning a StringBuilder in place of a String in `Cookie.java` then failed compilation. SHK ignored the previous XML and kept the compiler diagnostic.
+
+### Gradle
+
+[JSON-java 20250517](https://github.com/stleary/JSON-java/tree/20250517) ran with Gradle 8.14.4 and Temurin 17.0.21.1. The test runs used `gradle --offline --console=plain clean test`. The compiler failure used `test` without `clean` to leave the previous report on disk. Counts use `o200k_base` on stdout and stderr including newlines.
+
+| Run | Native | SHK | Exit |
+|---|---:|---:|---:|
+| 712 passed, 2 skipped | 202 | 44 | 0 |
+| 711 passed, 1 failed, 2 skipped | 321 | 161 | 1 |
+| Compilation failed before tests | 344 | 344 | 1 |
+
+The same cookie assertion failed as in Maven. Gradle’s console gave the exception and source line. The XML supplied the comparison. SHK kept the deprecation warning and the report locations. The release fixture also passed on Gradle 9.9.4 with both successful and failing tests.

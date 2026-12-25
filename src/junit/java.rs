@@ -130,17 +130,21 @@ fn failure(test: Node<'_, '_>, node: Node<'_, '_>, traces: &mut Vec<String>) -> 
             continue;
         }
         if let Some(frame) = s.strip_prefix("at ")
-            && [
-                "org.junit.",
-                "junit.framework.",
-                "java.base/",
-                "jdk.internal.",
-                "org.gradle.",
-                "org.apache.maven.surefire.",
-                "org.apache.tools.ant.",
-            ]
-            .iter()
-            .any(|prefix| frame.starts_with(prefix))
+            && ((frame.starts_with("jdk.proxy")
+                && (frame.ends_with(".processTestClass(Unknown Source)")
+                    || frame.ends_with(".processTestDefinition(Unknown Source)")))
+                || [
+                    "org.junit.",
+                    "junit.framework.",
+                    "java.base/",
+                    "jdk.internal.",
+                    "org.gradle.",
+                    "worker.org.gradle.process.internal.worker.GradleWorkerMain.",
+                    "org.apache.maven.surefire.",
+                    "org.apache.tools.ant.",
+                ]
+                .iter()
+                .any(|prefix| frame.starts_with(prefix)))
         {
             continue;
         }

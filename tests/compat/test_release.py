@@ -16,6 +16,20 @@ from release_tools import TOOLS, check_latest, resolve_one
 class ReleaseTests(unittest.TestCase):
     """Cover source selection, deterministic replay, contracts, privacy and publication."""
 
+    def test_gradle_release_checksum(self):
+        """Keep the upstream checksum and reject snapshots."""
+        data = {
+            "current": True, "released": True, "snapshot": False,
+            "broken": False, "rcFor": "", "version": "9.1.0",
+            "downloadUrl": "https://services.gradle.org/distributions/gradle-9.1.0-bin.zip",
+            "checksum": "a" * 64,
+        }
+        row = resolve_one(TOOLS["gradle"], json.dumps(data), "linux")
+        self.assertEqual(row["sha256"], data["checksum"])
+        data["snapshot"] = True
+        with self.assertRaises(ValueError):
+            resolve_one(TOOLS["gradle"], json.dumps(data), "linux")
+
     def test_jdk_and_maven_sources(self):
         """Resolve the Linux JDK and only final Maven releases."""
         data = {

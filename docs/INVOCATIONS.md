@@ -1,13 +1,13 @@
 # Invocation compatibility ledger
 
-**534 of 534 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
+**553 of 553 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
 
 ## How to read the ledger
 
 - **Wrap** means the hook inserts `shk` while preserving the original arguments, quoting and shell assignments. The observed command shows the executable as `shk` for readability.
 - **Keep** means the hook leaves the original command unchanged. Examples include pipelines, explicitly requested formats and commands already wrapped by SHK.
 
-The [test matrix](../tests/compat/invocations.json) combines 54 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
+The [test matrix](../tests/compat/invocations.json) combines 55 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
 Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [release checks](RELEASE.md).
 
@@ -15,6 +15,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 
 | Ecosystem | Passed |
 |---|---:|
+| [Gradle](#gradle) | 19/19 |
 | [Maven](#maven) | 16/16 |
 | [CTest](#ctest) | 15/15 |
 | [Python](#python) | 109/109 |
@@ -28,7 +29,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Terraform and OpenTofu](#terraform-and-opentofu) | 32/32 |
 | [Kubernetes](#kubernetes) | 18/18 |
 | [Ansible](#ansible) | 9/9 |
-| **Total** | **534/534** |
+| **Total** | **553/553** |
 
 ## CTest
 
@@ -70,6 +71,30 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | `mvn -pl module test` | Keep | `mvn -pl module test` |
 | `mvn test package` | Keep | `mvn test package` |
 | `mvn test -X` | Keep | `mvn test -X` |
+
+## Gradle
+
+| Invocation | Expected | Observed |
+|---|---|---|
+| `gradle test` | Wrap | `shk gradle test` |
+| `env CI=1 gradle test` | Wrap | `shk env CI=1 gradle test` |
+| `/opt/bin/gradle test` | Wrap | `shk /opt/bin/gradle test` |
+| `cd app && gradle test` | Wrap | `cd app && shk gradle test` |
+| `cd app && env A=1 B=2 /opt/bin/gradle test` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/gradle test` |
+| `./gradlew test` | Wrap | `shk ./gradlew test` |
+| `./gradlew --offline clean test` | Wrap | `shk ./gradlew --offline clean test` |
+| `gradle --console=plain test` | Wrap | `shk gradle --console=plain test` |
+| `gradle test --tests 'PriceTest.*'` | Wrap | `shk gradle test --tests 'PriceTest.*'` |
+| `./gradlew :test` | Wrap | `shk ./gradlew :test` |
+| `gradle tasks` | Keep | `gradle tasks` |
+| `gradle --version` | Keep | `gradle --version` |
+| `gradle test --continuous` | Keep | `gradle test --continuous` |
+| `gradle :app:test` | Keep | `gradle :app:test` |
+| `./gradlew build` | Keep | `./gradlew build` |
+| `./gradlew test --scan` | Keep | `./gradlew test --scan` |
+| `gradle test --info` | Keep | `gradle test --info` |
+| `gradle test --dry-run` | Keep | `gradle test --dry-run` |
+| `gradle test --console=rich` | Keep | `gradle test --console=rich` |
 
 ## Python
 
