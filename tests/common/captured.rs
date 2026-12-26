@@ -24,6 +24,8 @@ pub fn prepared(
         .current_dir(&root)
         .arg(bin)
         .args(args)
+        .env_remove("ANSIBLE_STDOUT_CALLBACK")
+        .env_remove("GOFLAGS")
         .env("TMPDIR", &root)
         .env("NATIVE", stdout)
         .env("XML", xml)

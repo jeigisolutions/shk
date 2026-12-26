@@ -84,3 +84,84 @@ fn preserves_failures_warnings_unfamiliar_generators_and_short_or_mixed_output()
         );
     }
 }
+
+#[test]
+fn missing_and_invalid_cache_leave_the_build_native() {
+    for cache in [
+        None,
+        Some(&b"CMAKE_GENERATOR:INTERNAL=Unix Makefiles\n\xff"[..]),
+    ] {
+        let out = prepared(
+            "cmake",
+            &["--build", "build"],
+            "test \"$#\" = 2",
+            STEPS,
+            "",
+            0,
+            |root| {
+                let dir = root.join("build");
+                fs::create_dir(&dir).unwrap();
+                if let Some(data) = cache {
+                    fs::write(dir.join("CMakeCache.txt"), data).unwrap();
+                }
+            },
+        );
+        assert_eq!(out.stdout, STEPS.as_bytes());
+        assert!(out.stderr.is_empty());
+    }
+}
+
+#[test]
+fn only_the_requested_build_directory_can_authorize_capture() {
+    for (selected, decoy, reduce) in [
+        ("Unix Makefiles", "Ninja", true),
+        ("Ninja", "Unix Makefiles", false),
+        ("Unix Makefiles Extra", "Unix Makefiles", false),
+    ] {
+        let out = prepared(
+            "cmake",
+            &["--build", "sub dir", "--target", "app"],
+            r#"test "$#" = 4 && test "$2" = "sub dir" && test "$4" = app"#,
+            STEPS,
+            "",
+            0,
+            |root| {
+                let build = root.join("sub dir");
+                fs::create_dir(&build).unwrap();
+                for (dir, generator) in [(root, decoy), (build.as_path(), selected)] {
+                    fs::write(
+                        dir.join("CMakeCache.txt"),
+                        format!("// generator\r\nCMAKE_GENERATOR:INTERNAL={generator}\r\n"),
+                    )
+                    .unwrap();
+                }
+            },
+        );
+        if reduce {
+            assert_eq!(
+                serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap(),
+                json!({"compiled":1,"linked":1,"targets":["app"]})
+            );
+        } else {
+            assert_eq!(out.stdout, STEPS.as_bytes());
+        }
+    }
+}
+
+#[test]
+fn a_directory_in_place_of_the_cache_preserves_native_output_and_exit() {
+    let out = prepared(
+        "cmake",
+        &["--build", "build"],
+        r#"test "$#" = 2 && test "$2" = build
+echo "bad cache" >&2"#,
+        STEPS,
+        "",
+        23,
+        |root| {
+            fs::create_dir_all(root.join("build/CMakeCache.txt")).unwrap();
+        },
+    );
+    assert_eq!(out.stdout, STEPS.as_bytes());
+    assert_eq!(out.stderr, b"bad cache\n");
+}

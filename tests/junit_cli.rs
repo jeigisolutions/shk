@@ -262,3 +262,61 @@ fn maven_310_error_level_still_requires_a_surefire_failure() {
         compiler.as_bytes()
     );
 }
+
+#[test]
+fn maven_aggregates_fresh_reports_but_rejects_a_mixed_snapshot() {
+    let log = format!(
+        "{}[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 2\n[INFO] BUILD SUCCESS\n",
+        "[INFO] Running Price\n".repeat(12)
+    );
+    let both = format!(
+        "{MVN_WRITE}\ncp target/surefire-reports/TEST-Price.xml target/surefire-reports/TEST-Other.xml"
+    );
+    let out = invoke("mvn", &["test"], &both, &log, JAVA_PASS, 0);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&out.stdout).unwrap(),
+        json!({"passed":2,"skipped":2})
+    );
+
+    let stale = prepared("mvn", &["test"], MVN_WRITE, &log, JAVA_PASS, 0, |dir| {
+        let reports = dir.join("target/surefire-reports");
+        fs::create_dir_all(&reports).unwrap();
+        fs::write(reports.join("TEST-Other.xml"), JAVA_PASS).unwrap();
+    });
+    assert_eq!(stale.stdout, log.as_bytes());
+}
+
+#[test]
+fn gradle_keeps_the_native_output_if_any_report_is_a_symlink() {
+    let log = "> Task :compileJava\n> Task :test\nBUILD SUCCESSFUL in 1s\n3 actionable tasks: 3 executed\n";
+    let out = invoke(
+        "gradle",
+        &["test"],
+        "mkdir -p build/test-results/test\nprintf '%s' \"$XML\" > actual.xml\nln -s \"$PWD/actual.xml\" build/test-results/test/TEST-Price.xml",
+        log,
+        JAVA_PASS,
+        0,
+    );
+    assert_eq!(out.stdout, log.as_bytes());
+}
+
+#[test]
+fn build_tools_ignore_fresh_xml_from_the_other_build_directory() {
+    let gradle_log = "> Task :compileJava\n> Task :test\nBUILD SUCCESSFUL in 1s\n3 actionable tasks: 3 executed\n";
+    for (tool, write_other, log) in [
+        ("gradle", MVN_WRITE, gradle_log),
+        ("mvn", GRADLE_WRITE, MVN_PASS),
+    ] {
+        let out = invoke(tool, &["test"], write_other, log, JAVA_PASS, 0);
+        assert_eq!(out.stdout, log.as_bytes(), "{tool}");
+        assert!(out.stderr.is_empty());
+    }
+}
+
+#[test]
+fn ctest_requires_its_own_test_status_even_when_java_totals_match() {
+    let xml = r#"<testsuite tests="1" failures="0" errors="0" skipped="0" disabled="0"><testcase classname="Price" name="sample"/></testsuite>"#;
+    let out = invoke("ctest", &[], WRITE, NATIVE, xml, 0);
+    assert_eq!(out.stdout, NATIVE.as_bytes());
+    assert_eq!(out.stderr, b"diagnostic\n");
+}

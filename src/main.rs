@@ -1,30 +1,17 @@
-mod ansible;
-mod cargo;
-mod cmake;
-mod dispatch;
-mod docker;
-mod execution;
-mod gh;
-mod git;
-mod go;
-mod hook;
-mod init;
-mod js;
-mod junit;
-mod kubectl;
-mod lint;
-mod npm;
-mod python;
-mod report;
-mod schema;
-mod terraform;
-mod util;
-mod xcode;
+mod cli;
+mod commands;
+mod contracts;
+mod extraction;
+mod runtime;
+mod tools;
 
+use crate::cli::{dispatch, hook, init, rendering};
+use crate::commands::adapter::{Adapter, Handler, Invocation};
+use crate::commands::arguments::unwrap_env_prefix;
+use crate::runtime::execution;
+use crate::runtime::process::passthrough;
 use std::env;
 use std::process::ExitCode;
-
-use crate::util::{passthrough, unwrap_env_prefix};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -47,6 +34,20 @@ SUPPORTED (compact JSON, `OK` for clean checks, silent for clean ESLint, rustfmt
 OTHER COMMANDS:
   Passed through transparently with original stdout/stderr and exit code."
     );
+}
+
+struct Run {
+    pretty: bool,
+}
+
+impl Handler for Run {
+    type Output = i32;
+
+    fn handle<A: Adapter>(&self, input: Invocation<'_>, adapter: A) -> i32 {
+        let result = execution::run(input.plan(adapter));
+        let outcome = input.outcome(adapter, &result);
+        rendering::render(&result, outcome, self.pretty)
+    }
 }
 
 fn main() -> ExitCode {
@@ -87,17 +88,17 @@ fn main() -> ExitCode {
     }
 
     if remaining[0] == "init" {
-        return ExitCode::from(init::run_init(&remaining[1..]).clamp(0, 255) as u8);
+        return ExitCode::from(
+            init::run_init(&remaining[1..], init::patchers::apply).clamp(0, 255) as u8,
+        );
     }
 
     let (env_vars, cmd_tokens) = unwrap_env_prefix(remaining);
     let program = &cmd_tokens[0];
     let rest = &cmd_tokens[1..];
 
-    let code = match dispatch::resolve(program, rest, &env_vars) {
-        Some(cmd) => cmd.run(program, &env_vars, rest, pretty),
-        None => passthrough(program, &env_vars, rest),
-    };
+    let code = dispatch::resolve(program, rest, &env_vars, &Run { pretty })
+        .unwrap_or_else(|| passthrough(program, &env_vars, rest));
 
     ExitCode::from(code.clamp(0, 255) as u8)
 }

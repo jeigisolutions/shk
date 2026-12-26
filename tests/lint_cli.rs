@@ -226,3 +226,68 @@ fn configured_reporters_keep_the_original_arguments() {
         assert_eq!(out.stdout, format!("{argument}\n").as_bytes());
     }
 }
+
+#[test]
+fn lint_guards_respect_process_and_prefixed_environment_and_no_config() {
+    let root = std::env::temp_dir().join(format!("shk-lint-guard-{}", std::process::id()));
+    fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+    let home = root.join("home");
+    let project = root.join("project");
+    fs::create_dir(&home).unwrap();
+    fs::create_dir(&project).unwrap();
+    fs::write(home.join(".pylintrc"), "output-format=json\n").unwrap();
+    fs::write(root.join(".golangci.yml"), "output:\n  formats: []\n").unwrap();
+    for tool in ["pylint", "golangci-lint"] {
+        let bin = root.join(tool);
+        fs::write(&bin, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n").unwrap();
+        fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let run = |prefix: &[&str], inherited: bool, tool: &str, args: &[&str]| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_shk"));
+        cmd.current_dir(&project)
+            .env("HOME", &project)
+            .env_remove("PYLINTRC");
+        if inherited {
+            cmd.env("PYLINTRC", "custom");
+        }
+        let out = cmd
+            .args(prefix)
+            .arg(root.join(tool))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let pylint = |prefix: &[&str], inherited| run(prefix, inherited, "pylint", &["app.py"]);
+    let custom_home = format!("HOME={}", home.display());
+    assert_eq!(pylint(&[], true), "app.py\n");
+    assert_eq!(pylint(&["env", "PYLINTRC=custom"], false), "app.py\n");
+    assert_eq!(pylint(&["env", &custom_home], false), "app.py\n");
+    assert!(pylint(&[], false).contains("--output-format=text,json2:"));
+    assert_eq!(run(&[], false, "golangci-lint", &["run"]), "run\n");
+    assert!(
+        run(&[], false, "golangci-lint", &["run", "--no-config"]).contains("--output.json.path=")
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn unrelated_json_report_never_replaces_native_diagnostics() {
+    let (python_text, python_json) = pylint_case(12);
+    let (go_text, go_json) = go_case(16);
+    for (cmd, text, other, code) in [
+        (["pylint", "app.py"], python_text, go_json, 30),
+        (["golangci-lint", "run"], go_text, python_json, 7),
+    ] {
+        let out = invoke(&cmd, &text, &other, "", code);
+        assert_eq!(out.stdout, text.as_bytes());
+    }
+}
+
+#[test]
+fn golangci_reporter_rejection_does_not_retry_pylint() {
+    let err = "Error: unknown flag: --output.json.path\n";
+    let out = invoke(&["pylint", "app.py"], "", "", err, 32);
+    assert!(out.stdout.is_empty());
+}
