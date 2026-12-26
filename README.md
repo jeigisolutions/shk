@@ -7,7 +7,7 @@
 **Structured CLI output for coding agents.**  
 *A Rust CLI that turns build logs and test results into compact JSON.*
 
-[![Version](https://img.shields.io/badge/version-v0.1.4-22D3EE?labelColor=0F172A)](#quick-start)
+[![Version](https://img.shields.io/badge/version-v0.1.5-22D3EE?labelColor=0F172A)](#quick-start)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34D399?labelColor=0F172A)](Cargo.toml)
 [![Harnesses](https://img.shields.io/badge/harnesses-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20OpenCode%20%7C%20Hermes%20%7C%20Vibe-6366F1?labelColor=0F172A)](#work-in-your-agent)
 

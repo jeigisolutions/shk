@@ -2,25 +2,25 @@
   "conditions": {
     "encoding": "o200k_base",
     "files": {
-      "release_cases.json": "4ad666369e6c98ffda1ab127f6583e83e8f17c1135d3dc004b16eee84acaed53",
-      "release_cases.py": "4649b7706928c8a5a90018c510644added5ea52fdb53f1dfd3d8c827b7387a73",
+      "release_cases.json": "9a19c85c6f64aebe4fb991f868b979d38707f0e30a288854520444b6d75475ac",
+      "release_cases.py": "6263380a9f8612c4cf0ccbbf16cc2e94dd46ef48f6ef4bcd03c9700abdafc476",
       "release_gate.py": "07ac3bf8f183c47a9c00ccce6e330d2bbc9351959a540687ab7a424c4e4e81ce",
       "release_gate.py.lock": "e02771908c6e4db19bc9caf2b076d329923d457a3030036d7c40aad1b5a7d970",
-      "release_services.py": "b918f000cea425303706db1e9084965f1d622a8d990ae69d08f4bfe40cea6cec",
-      "release_tools.json": "7cb20a50b2c4e0b00a0f5a78bf6fa85a94798a6d47b5db72b3b5a2de05fecdb7",
-      "release_tools.py": "5ec6b49f15f1f8db30d3b555e90fba1d7093860a2622fb0bc32b8c34ab68dcf9"
+      "release_services.py": "41a8852ebc2b98ad8833b0dfa9b373b87fb6038aebf18e1052fe0801cd2b2104",
+      "release_tools.json": "2fd9e52560bd22193c51324f8c40004ec4f6b7af1c3865510f9d5f78e39b1d82",
+      "release_tools.py": "5279d4cdde72974d9d2b2d988cf0aa95bd329086b81ee1b2f8705ce0a8a3b15a"
     },
     "locale": "C.UTF-8",
     "python": "3.13.11",
     "runner": "ubuntu-24.04",
     "tiktoken": "0.14.0",
     "timezone": "UTC",
-    "tool_inventory": "ab5f05518cd801dd2132a8e12bf3d85db1887ccbbc3778cc1a99917b36dbc1c0",
+    "tool_inventory": "a51d949018e691045ea1502d07f05da260f7fcd0ffd99faba98e52b654cd9821",
     "uv": "0.9.24"
   },
   "lane": "linux",
   "locks": {
-    "package-lock.json": "76b0ce75e65972227b10cacfe5c89f41df9c607b5c81f0a374b289e20e81787a",
+    "package-lock.json": "13700a1c7a20d72ebda9f46bbeb62e395b4733c9cb463c2f6988e91e458c8407",
     "requirements.txt": "280155c78b2d7d24b66cb016fb0520dfa3712894e0d29978d219ff7f42f8cc83"
   },
   "results": {
@@ -153,6 +153,16 @@
       "exit": 0,
       "sha256": "c379483985ade842f2628a6fe6f40de2539518ecd59af1b27da78482d0e15480",
       "tokens": 2
+    },
+    "cmake-build.fail": {
+      "exit": 2,
+      "sha256": "9dcc994065209a79b6bd12fe2a5523da746bcdde6ac85cfd0d5fb052b325a2c9",
+      "tokens": 16
+    },
+    "cmake-build.pass": {
+      "exit": 0,
+      "sha256": "9bbf3b3db58907532f831ca6fb1fa27654c9e45c2c8f5ae833c8d1a53a5ef8f2",
+      "tokens": 13
     },
     "ctest.fail": {
       "exit": 8,
@@ -364,6 +374,16 @@
       "sha256": "37fc7a8fe6157589269f0f7c810e8ab419cd3974f0c6273dd4557cd5884215cf",
       "tokens": 5
     },
+    "npm-outdated.fail": {
+      "exit": 1,
+      "sha256": "4f3ad0ee8071e4a6efe74fb6e5026fdc49aaa189a2ba9a74e0ca06f9dde87cfd",
+      "tokens": 118
+    },
+    "npm-outdated.pass": {
+      "exit": 0,
+      "sha256": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375",
+      "tokens": 0
+    },
     "pylint.fail": {
       "exit": 2,
       "sha256": "9a935135b2768b1e3b762606bfe9c6a1636979715cebe6d27a1c2dd783bfc847",
@@ -562,6 +582,12 @@
       "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz",
       "version": "0.9.154"
     },
+    "cmake": {
+      "sha256": "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a",
+      "source": "https://api.github.com/repos/Kitware/CMake/releases/latest",
+      "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
+      "version": "4.5.2"
+    },
     "ctest": {
       "sha256": "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a",
       "source": "https://api.github.com/repos/Kitware/CMake/releases/latest",
@@ -651,6 +677,12 @@
       "source": "https://nodejs.org/dist/index.json",
       "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz",
       "version": "26.15.1"
+    },
+    "npm": {
+      "integrity": "sha512-ovmNRRe76Jvcp1E6iOePQ6H9Zr4XMOrqgfaeGNhtRvP3XSl2Lo/a9C1N5/jRlLLrsqCem/omgGdZHpZ5a6yn1Q==",
+      "source": "https://registry.npmjs.org/npm/latest",
+      "url": "https://registry.npmjs.org/npm/-/npm-12.2.3.tgz",
+      "version": "12.2.3"
     },
     "pylint": {
       "source": "https://pypi.org/pypi/pylint/json",
