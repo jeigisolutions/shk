@@ -16,6 +16,22 @@ from release_tools import TOOLS, check_latest, resolve_one
 class ReleaseTests(unittest.TestCase):
     """Cover source selection, deterministic replay, contracts, privacy and publication."""
 
+    def test_cmake_shares_the_ctest_lock(self):
+        """Resolve the CMake distribution once, including its eventual archive digest."""
+        from release_tools import resolve
+
+        tools = {name: TOOLS[name] for name in ("cmake", "ctest")}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("release_tools.TOOLS", tools),
+            patch("release_tools.fetch", side_effect=lambda url, p: p.write_text("{}")) as fetch,
+            patch("release_tools.resolve_one", return_value={"version": "4.2.3"}),
+        ):
+            locked = resolve("linux", Path(tmp) / "sources")
+            fetch.assert_called_once()
+            locked["ctest"]["sha256"] = "digest"
+            self.assertEqual(locked["cmake"], locked["ctest"])
+
     def test_ctest_uses_distribution_bin_directory(self):
         """A completion script named ctest must never be selected as the runner."""
         import tarfile

@@ -11,6 +11,7 @@ shk cargo check | build | clippy | doc | test | nextest run | fmt --check | deny
 shk go test | build
 shk gradle test | ./gradlew test
 shk mvn test | ./mvnw test
+shk cmake --build build -j 3
 shk ctest --test-dir build --output-on-failure
 shk golangci-lint run
 shk git status | log | merge
@@ -35,6 +36,7 @@ shk gh pr checks | run view
 - For `golangci-lint run` and `pylint`, clean and short reports stay native. In grouped JSON, read each issue using `cols`. Locations start with the zero-based index into `files`, line and column, followed by any range or suggested fixes. Pylint includes end line and end column when available and preserves the rating in `rating`.
 - Go diagnostics omit the leading `./` or `.\` from relative paths. Parent directories and absolute paths are preserved.
 - Maven and Gradle read fresh test XML from the default directories. Read `failures[].message` and `detail` together. Cached tasks, unrelated build failures and ambiguous reports stay native.
+- CMake reports compile and link counts separately from completed targets. An up-to-date build can list targets with zero compile and link steps.
 - CTest uses a private JUnit report. Read the failed test’s full output in `failures[].output`. Unknown or short results stay native.
 - Passing tests report `passed` and any other nonzero counts. Use `--pretty` for `totals` and duration.
 - Read `git log` and Ruff rows using `cols`. Top-level `author`, `date` or `file` applies to every row.

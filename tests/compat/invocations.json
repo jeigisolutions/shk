@@ -1,5 +1,6 @@
 {
   "commands": [
+    "cmake --build build",
     "gradle test",
     "mvn test",
     "ctest",
@@ -64,6 +65,10 @@
     "cd app && env A=1 B=2 /opt/bin/"
   ],
   "runners": [
+    "cmake --build \"build dir\" -j 3",
+    "cmake --build . --target app --parallel 4",
+    "cmake --build build -j4",
+    "cmake --build build --config Release",
     "./gradlew test",
     "./gradlew --offline clean test",
     "gradle --console=plain test",
@@ -236,6 +241,15 @@
     ]
   ],
   "passthrough": [
+    "cmake -S . -B build",
+    "cmake --build build -v",
+    "cmake --build build --verbose",
+    "cmake --build build -- -n",
+    "cmake --build build --target help --verbose",
+    "cmake --build --help",
+    "cmake --build build --version",
+    "cmake --build build --preset release",
+    "cmake --build build --target --help",
     "gradle tasks",
     "gradle --version",
     "gradle test --continuous",

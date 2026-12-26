@@ -403,5 +403,16 @@
       "swift",
       "--version"
     ]
+  },
+  "cmake": {
+    "kind": "bundled",
+    "distribution": "ctest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "cmake",
+      "--version"
+    ]
   }
 }

@@ -62,7 +62,7 @@ Six ways to run pytest. **Same structured output.**
 
 The hook leaves pipelines and redirections alone. If you ask for a specific format, such as `cargo check --message-format=json`, you get Cargo’s own output.
 
-✅ **553/553 invocation checks passed**, including cases where the hook should leave the command unchanged. [View the compatibility ledger →](docs/INVOCATIONS.md)
+✅ **571/571 invocation checks passed**, including cases where the hook should leave the command unchanged. [View the compatibility ledger →](docs/INVOCATIONS.md)
 
 ### Example outputs
 
@@ -90,6 +90,7 @@ Prefix any of these commands with `shk`, or [set up your agent](#work-in-your-ag
 | **Go** | `go test`, `go build` | `go -C <dir>`, `go test -v`, `go test ./...` | Test and build events from `-json` (Go 1.24+ for builds) |
 | **Gradle** | `gradle test`, `./gradlew test` | `clean test`, `--offline`, `--tests` | Fresh root test reports with failure details. Cached tasks and build errors stay native. JSON must save at least 20% in bytes. |
 | **Maven** | `mvn test`, `./mvnw test` | `clean test`, `-B`, `-Dtest=…` | Fresh single-module Surefire XML with matching console totals. Keeps warnings and returns native output unless JSON saves at least 20% in bytes. |
+| **CMake** | `cmake --build <dir>` | `--target`, `-j`, `--parallel` | Successful Unix Makefiles builds report compile and link counts and target names when JSON saves at least 20% in bytes. Warnings, failures and custom output stay native. |
 | **CTest** | `ctest` | `--test-dir`, `--output-on-failure`, `-R`, `-j` | Private JUnit XML with counts and failed test output. JSON must save at least 20% in bytes. |
 | **Go lint** | `golangci-lint run` (v2) | `--tests=false`, `--enable`, issue limits | Groups diagnostics and keeps suggested fixes when JSON saves at least 20% in bytes. Otherwise returns native text. |
 | **Python** | `pytest`, `ruff check`, `pyright`, `basedpyright` | `uv run`, `uvx`, `python -m`, `python3 -m`, `poetry run`, `pipenv run` | `--tb=short -r fE`, `--output-format=json`, `--outputjson` |

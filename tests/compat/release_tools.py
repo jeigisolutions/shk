@@ -224,10 +224,15 @@ def resolve(lane, dest):
     for name, tool in TOOLS.items():
         if lane not in tool["lanes"]:
             continue
+        if tool["kind"] == "bundled":
+            continue
         path = dest / name
         print("Resolving", name, flush=True)
         fetch(tool["source"], path)
         locked[name] = resolve_one(tool, path.read_text(), lane)
+    for name, tool in TOOLS.items():
+        if lane in tool["lanes"] and tool["kind"] == "bundled":
+            locked[name] = locked[tool["distribution"]]
     return locked
 
 
@@ -518,13 +523,18 @@ def provision(root, locked, fresh):
                     break
             else:
                 raise ValueError(f"Runner requires licensed Xcode build {row['build']}")
-        elif kind not in ("swift", "npm", "pypi"):
+        elif kind not in ("swift", "npm", "pypi", "bundled"):
             archive(root, env, name, row, fresh)
     for system in ("npm", "pypi"):
         package_env(root / system, env, locked, system, fresh)
     versions = {}
     for name, row in locked.items():
         spec = TOOLS[name]
+        if spec["kind"] == "bundled":
+            parent = spec["distribution"]
+            require(row == locked[parent], f"Mismatched {parent} distribution")
+            (folder,) = [x for x in (root / parent).iterdir() if x.is_dir()]
+            require((folder / "bin" / name).is_file(), f"Missing bin/{name}")
         output = run(spec["version"], root, env)
         expected = row["version"]
         if name == "ansible-playbook":

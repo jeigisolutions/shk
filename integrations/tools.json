@@ -23,6 +23,12 @@
       ]
     },
     {
+      "id": "cmake",
+      "label": "cmake",
+      "summary": "--build (Unix Makefiles)",
+      "binaries": ["cmake"]
+    },
+    {
       "id": "ctest",
       "label": "ctest",
       "summary": "CTest test runs",

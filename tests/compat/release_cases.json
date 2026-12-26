@@ -147,6 +147,23 @@
     },
     "api": {
       "files": {}
+    },
+    "cmake": {
+      "files": {
+        "CMakeLists.txt": "cmake_minimum_required(VERSION 3.20)\nproject(probe C)\nadd_executable(probe main.c)\n",
+        "main.c": "int main(void) { return 0; }\n"
+      },
+      "setup": [
+        [
+          "cmake",
+          "-S",
+          ".",
+          "-B",
+          "build",
+          "-G",
+          "Unix Makefiles"
+        ]
+      ]
     }
   },
   "cases": [
@@ -1609,6 +1626,36 @@
         "contains": [
           "missing"
         ]
+      }
+    },
+    {
+      "id": "cmake-build",
+      "tool": "cmake",
+      "fixture": "cmake",
+      "cmd": [
+        "cmake",
+        "--build",
+        "build"
+      ],
+      "failCmd": [
+        "cmake",
+        "--build",
+        "build",
+        "--target",
+        "missing-target"
+      ],
+      "pass": {
+        "shape": "json",
+        "equals": {
+          "compiled": 1,
+          "linked": 1,
+          "targets": [
+            "probe"
+          ]
+        }
+      },
+      "fail": {
+        "shape": "native"
       }
     }
   ]

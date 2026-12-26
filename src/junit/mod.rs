@@ -3,8 +3,9 @@ mod ctest;
 mod gradle;
 mod java;
 mod maven;
-use crate::report::{ReportFile, worthwhile};
-use crate::util::{CapturedOutput, passthrough, spawn_captured};
+use crate::execution::execute;
+use crate::report::ReportFile;
+use crate::util::{CapturedOutput, passthrough};
 use roxmltree::{Document, Node, ParsingOptions};
 use serde_json::{Value, json};
 
@@ -79,37 +80,6 @@ fn run_java(
     execute(program, vars, args, pretty, |out| {
         extract(snapshot.reports()?, out)
     })
-}
-
-fn execute(
-    program: &str,
-    vars: &[(String, String)],
-    args: &[String],
-    pretty: bool,
-    extract: impl FnOnce(&CapturedOutput) -> Option<(Value, bool)>,
-) -> i32 {
-    let out = match spawn_captured(program, vars, args) {
-        Ok(out) => out,
-        Err(err) => {
-            eprintln!("shk: {err}");
-            return 127;
-        }
-    };
-    if let Some((value, consumes_stderr)) = extract(&out) {
-        let text = crate::schema::to_json(&value, pretty);
-        let err = if consumes_stderr { "" } else { &out.stderr };
-        if worthwhile(
-            out.stdout.len() + out.stderr.len(),
-            text.len() + 1 + err.len(),
-        ) {
-            println!("{text}");
-            eprint!("{err}");
-            return out.exit_code;
-        }
-    }
-    print!("{}", out.stdout);
-    eprint!("{}", out.stderr);
-    out.exit_code
 }
 
 fn document(xml: &str) -> Option<Document<'_>> {

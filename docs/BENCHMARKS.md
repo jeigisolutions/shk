@@ -385,3 +385,15 @@ Changing the expected cookie position from 25 to 24 triggered a JUnit comparison
 | Compilation failed before tests | 344 | 344 | 1 |
 
 The same cookie assertion failed as in Maven. Gradle’s console gave the exception and source line. The XML supplied the comparison. SHK kept the deprecation warning and the report locations. The release fixture also passed on Gradle 9.9.4 with both successful and failing tests.
+
+### CMake
+
+[fmt 11.2.0](https://github.com/fmtlib/fmt/tree/11.2.0) ran with CMake 4.2.3 and Unix Makefiles. Both runs used `cmake --build build -j 3` after configuring with `-DFMT_TEST=ON -DFMT_DOC=OFF`. Counts use `o200k_base` on stdout followed by stderr, including newlines.
+
+| Run | Native | SHK | Exit |
+|---|---:|---:|---:|
+| Full build, 50 objects and 25 links | 1,826 | 102 | 0 |
+| Up to date, no compilation or linking | 266 | 102 | 0 |
+| Compiler error in the fmt target | 197 | 197 | 2 |
+
+SHK kept all 25 target names on both successful runs. Changing `std::locale` to `std::locael` in `include/fmt/format-inl.h` and building with `--target fmt` reproduced the compiler error. Both streams matched byte for byte.

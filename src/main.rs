@@ -1,7 +1,9 @@
 mod ansible;
 mod cargo;
+mod cmake;
 mod dispatch;
 mod docker;
+mod execution;
 mod gh;
 mod git;
 mod go;

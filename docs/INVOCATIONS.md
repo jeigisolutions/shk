@@ -1,13 +1,13 @@
 # Invocation compatibility ledger
 
-**553 of 553 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
+**571 of 571 hook decisions matched the expected behavior.** Each case checks whether SHK should wrap a command or leave it unchanged. Both outcomes count as a pass when they match the expectation.
 
 ## How to read the ledger
 
 - **Wrap** means the hook inserts `shk` while preserving the original arguments, quoting and shell assignments. The observed command shows the executable as `shk` for readability.
 - **Keep** means the hook leaves the original command unchanged. Examples include pipelines, explicitly requested formats and commands already wrapped by SHK.
 
-The [test matrix](../tests/compat/invocations.json) combines 55 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
+The [test matrix](../tests/compat/invocations.json) combines 56 commands with five prefixes, then adds runner, insertion and passthrough cases. Each command is sent to `shk hook` as input. The check compares the exact rewrite and verifies that a second pass leaves it alone.
 
 Run `cargo test invocation_compatibility_matrix` to repeat these checks. For live tool execution, see the [release checks](RELEASE.md).
 
@@ -15,6 +15,7 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 
 | Ecosystem | Passed |
 |---|---:|
+| [CMake](#cmake) | 18/18 |
 | [Gradle](#gradle) | 19/19 |
 | [Maven](#maven) | 16/16 |
 | [CTest](#ctest) | 15/15 |
@@ -29,7 +30,30 @@ Run `cargo test invocation_compatibility_matrix` to repeat these checks. For liv
 | [Terraform and OpenTofu](#terraform-and-opentofu) | 32/32 |
 | [Kubernetes](#kubernetes) | 18/18 |
 | [Ansible](#ansible) | 9/9 |
-| **Total** | **553/553** |
+| **Total** | **571/571** |
+
+## CMake
+
+| Invocation | Expected | Observed |
+|---|---|---|
+| `cmake --build build` | Wrap | `shk cmake --build build` |
+| `env CI=1 cmake --build build` | Wrap | `shk env CI=1 cmake --build build` |
+| `/opt/bin/cmake --build build` | Wrap | `shk /opt/bin/cmake --build build` |
+| `cd app && cmake --build build` | Wrap | `cd app && shk cmake --build build` |
+| `cd app && env A=1 B=2 /opt/bin/cmake --build build` | Wrap | `cd app && shk env A=1 B=2 /opt/bin/cmake --build build` |
+| `cmake --build "build dir" -j 3` | Wrap | `shk cmake --build "build dir" -j 3` |
+| `cmake --build . --target app --parallel 4` | Wrap | `shk cmake --build . --target app --parallel 4` |
+| `cmake --build build -j4` | Wrap | `shk cmake --build build -j4` |
+| `cmake --build build --config Release` | Wrap | `shk cmake --build build --config Release` |
+| `cmake -S . -B build` | Keep | `cmake -S . -B build` |
+| `cmake --build build -v` | Keep | `cmake --build build -v` |
+| `cmake --build build --verbose` | Keep | `cmake --build build --verbose` |
+| `cmake --build build -- -n` | Keep | `cmake --build build -- -n` |
+| `cmake --build build --target help --verbose` | Keep | `cmake --build build --target help --verbose` |
+| `cmake --build --help` | Keep | `cmake --build --help` |
+| `cmake --build build --version` | Keep | `cmake --build build --version` |
+| `cmake --build build --preset release` | Keep | `cmake --build build --preset release` |
+| `cmake --build build --target --help` | Keep | `cmake --build build --target --help` |
 
 ## CTest
 
