@@ -397,3 +397,16 @@ The same cookie assertion failed as in Maven. Gradle’s console gave the except
 | Compiler error in the fmt target | 197 | 197 | 2 |
 
 SHK kept all 25 target names on both successful runs. Changing `std::locale` to `std::locael` in `include/fmt/format-inl.h` and building with `--target fmt` reproduced the compiler error. Both streams matched byte for byte.
+
+### npm outdated
+
+[Axios 1.8.4](https://github.com/axios/axios/tree/v1.8.4) ran in `axios-1.8.4` with npm 11.12.1 and Node 26.0.0 after `npm ci --no-audit --no-fund --ignore-scripts`. Counts use `o200k_base` on stdout followed by stderr, including newlines, on 26 December 2026.
+
+| Run | Native | SHK | Exit |
+|---|---:|---:|---:|
+| `npm outdated`, 42 packages | 1,697 | 1,000 | 1 |
+| `npm outdated --omit=dev`, 3 packages | 133 | 102 | 1 |
+| Empty dependency list | 0 | 0 | 0 |
+| Unreachable registry, production dependencies | 300 | 300 | 1 |
+
+Expanding the shared `dependent` and `node_modules/{package}` location restored all six columns in every row, including packages where Current and Wanted matched but Latest differed. A project with no dependencies stayed silent. With retries and log files disabled, a refused registry connection returned the original diagnostic byte for byte.

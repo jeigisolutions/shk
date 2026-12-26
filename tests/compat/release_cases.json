@@ -164,6 +164,15 @@
           "Unix Makefiles"
         ]
       ]
+    },
+    "npm": {
+      "files": {
+        "package.json": "{\"name\":\"probe\",\"version\":\"1.0.0\",\"dependencies\":{\"probe-alpha\":\"^1.0.0\",\"probe-bravo\":\"^1.0.0\",\"probe-charlie\":\"^1.0.0\",\"probe-delta\":\"^1.0.0\"}}",
+        "node_modules/probe-alpha/package.json": "{\"name\":\"probe-alpha\",\"version\":\"1.0.0\"}",
+        "node_modules/probe-bravo/package.json": "{\"name\":\"probe-bravo\",\"version\":\"1.0.0\"}",
+        "node_modules/probe-charlie/package.json": "{\"name\":\"probe-charlie\",\"version\":\"1.0.0\"}",
+        "node_modules/probe-delta/package.json": "{\"name\":\"probe-delta\",\"version\":\"1.0.0\"}"
+      }
     }
   },
   "cases": [
@@ -1656,6 +1665,59 @@
       },
       "fail": {
         "shape": "native"
+      }
+    },
+    {
+      "id": "npm-outdated",
+      "tool": "npm",
+      "fixture": "npm",
+      "api": "npm",
+      "cmd": [
+        "npm",
+        "outdated"
+      ],
+      "failExit": 1,
+      "pass": {
+        "shape": "silent"
+      },
+      "fail": {
+        "shape": "json",
+        "equals": {
+          "dependent": "probe",
+          "location": "node_modules/{package}",
+          "columns": [
+            "package",
+            "current",
+            "wanted",
+            "latest"
+          ],
+          "rows": [
+            [
+              "probe-alpha",
+              "1.0.0",
+              "1.1.0",
+              "2.0.0"
+            ],
+            [
+              "probe-bravo",
+              "1.0.0",
+              "1.1.0",
+              "2.0.0"
+            ],
+            [
+              "probe-charlie",
+              "1.0.0",
+              "1.1.0",
+              "2.0.0"
+            ],
+            [
+              "probe-delta",
+              "1.0.0",
+              "1.1.0",
+              "2.0.0"
+            ]
+          ]
+        }
       }
     }
   ]

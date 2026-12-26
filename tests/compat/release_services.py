@@ -1,4 +1,4 @@
-"""Deterministic loopback services for real gh and kubectl processes, without accounts."""
+"""Deterministic loopback services for real npm, gh and kubectl processes, without accounts."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from release_tools import run
 
 
 class Service(BaseHTTPRequestHandler):
-    """Serve the limited discovery, run and pull request data used by the fixtures."""
+    """Serve only the package, discovery and GitHub data used by the fixtures."""
 
     def log_message(self, *args):
         """Suppress access logging for the local server."""
@@ -27,8 +27,20 @@ class Service(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        """Handle GitHub REST and Kubernetes discovery without forwarding requests."""
+        """Serve npm metadata, GitHub REST and Kubernetes discovery without forwarding requests."""
         path = self.path.split("?")[0].removeprefix("/api/v3")
+        if self.server.kind == "npm":
+            name = path.removeprefix("/")
+            if not name.startswith("probe-"):
+                self.reply({"error": "unknown fixture"}, 404)
+                return
+            versions = ["1.0.0", "1.1.0", "2.0.0"] if self.server.failed else ["1.0.0"]
+            self.reply({
+                "name": name,
+                "dist-tags": {"latest": versions[-1]},
+                "versions": {v: {"name": name, "version": v} for v in versions},
+            })
+            return
         if path.endswith("/runs/1"):
             self.reply(
                 {
@@ -209,6 +221,7 @@ def local_service(kind, path, env, failed):
         yield
         return
     with ThreadingHTTPServer(("127.0.0.1", 0), Service) as server:
+        server.kind = kind
         server.failed = failed
         host = f"127.0.0.1:{server.server_port}"
         if kind == "gh":
@@ -250,6 +263,14 @@ def local_service(kind, path, env, failed):
                 GH_PROMPT_DISABLED="1",
                 GH_NO_UPDATE_NOTIFIER="1",
                 GH_NO_EXTENSION_UPDATE_NOTIFIER="1",
+            )
+        elif kind == "npm":
+            env.update(
+                npm_config_registry="http://" + host + "/",
+                npm_config_cache=str(path / ".npm-cache"),
+                npm_config_update_notifier="false",
+                npm_config_fetch_retries="0",
+                npm_config_color="false",
             )
         else:
             config = {

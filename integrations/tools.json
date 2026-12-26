@@ -23,6 +23,12 @@
       ]
     },
     {
+      "id": "npm",
+      "label": "npm",
+      "summary": "outdated (shared dependency paths)",
+      "binaries": ["npm"]
+    },
+    {
       "id": "cmake",
       "label": "cmake",
       "summary": "--build (Unix Makefiles)",

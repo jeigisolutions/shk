@@ -52,6 +52,7 @@ fn spec_matches_program(spec: &ToolSpec, base: &str) -> bool {
 }
 
 pub enum ResolvedCommand {
+    Npm,
     Cmake,
     Junit(crate::junit::Runner),
     Lint(crate::lint::Linter, &'static [String]),
@@ -104,6 +105,9 @@ impl ResolvedCommand {
         pretty: bool,
     ) -> i32 {
         match self {
+            Self::Npm => {
+                crate::execution::execute(program, env_vars, args, pretty, crate::npm::extract)
+            }
             Self::Cmake => crate::cmake::run(program, env_vars, args, pretty),
             Self::Junit(cmd) => cmd.run(program, env_vars, args, pretty),
             Self::Lint(cmd, configs) => cmd.run(program, env_vars, args, pretty, configs),
@@ -157,6 +161,7 @@ fn detect_by_id(
         args
     };
     match id {
+        "npm" if crate::npm::supported(args) => Some(ResolvedCommand::Npm),
         "cmake" if crate::cmake::supported(args) => Some(ResolvedCommand::Cmake),
         "ctest" | "mvn" | "gradle" => {
             crate::junit::Runner::detect(id, args).map(ResolvedCommand::Junit)
@@ -241,7 +246,7 @@ mod tests {
     #[test]
     fn tools_json_registry_is_valid_and_all_ids_are_wired() {
         let reg = registry();
-        assert_eq!(reg.tools.len(), 19);
+        assert_eq!(reg.tools.len(), 20);
         let help = format_supported_tools();
         for tool in &reg.tools {
             assert!(help.contains(&tool.label), "missing label {}", tool.label);
@@ -254,6 +259,7 @@ mod tests {
                         | "golangci-lint"
                         | "gradle"
                         | "mvn"
+                        | "npm"
                         | "cmake"
                         | "ctest"
                         | "git"

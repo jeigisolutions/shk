@@ -17,6 +17,7 @@ shk golangci-lint run
 shk git status | log | merge
 shk pytest | python -m pytest | uv run pytest
 shk ruff check | pyright | basedpyright | pylint
+shk npm outdated | npm outdated --omit=dev
 shk tsc --noEmit
 shk biome lint | check
 shk eslint | vitest run | jest | node --test
@@ -36,6 +37,7 @@ shk gh pr checks | run view
 - For `golangci-lint run` and `pylint`, clean and short reports stay native. In grouped JSON, read each issue using `cols`. Locations start with the zero-based index into `files`, line and column, followed by any range or suggested fixes. Pylint includes end line and end column when available and preserves the rating in `rating`.
 - Go diagnostics omit the leading `./` or `.\` from relative paths. Parent directories and absolute paths are preserved.
 - Maven and Gradle read fresh test XML from the default directories. Read `failures[].message` and `detail` together. Cached tasks, unrelated build failures and ambiguous reports stay native.
+- For `npm outdated`, read `rows` using the `columns` array. Replace `{package}` in the shared `location` with the package name. Exit 1 can mean updates are available. An empty successful report stays silent.
 - CMake reports compile and link counts separately from completed targets. An up-to-date build can list targets with zero compile and link steps.
 - CTest uses a private JUnit report. Read the failed test’s full output in `failures[].output`. Unknown or short results stay native.
 - Passing tests report `passed` and any other nonzero counts. Use `--pretty` for `totals` and duration.

@@ -134,6 +134,10 @@ def exercise(case, mode, shk, env, root, enc, record):
     for name, prefix in (("native", []), ("shk", [str(shk)])):
         with tempfile.TemporaryDirectory(dir=root, prefix="probe-") as tmp:
             work = Path(tmp)
+            if case.get("api") == "npm":
+                # npm uses the project directory name in its Depended by column.
+                work = work / "probe"
+                work.mkdir()
             local = dict(
                 env,
                 GIT_AUTHOR_NAME="Fixture",

@@ -414,5 +414,17 @@
       "cmake",
       "--version"
     ]
+  },
+  "npm": {
+    "kind": "npm",
+    "source": "https://registry.npmjs.org/npm/latest",
+    "lanes": [
+      "linux"
+    ],
+    "version": [
+      "npm",
+      "--version"
+    ],
+    "package": "npm"
   }
 }

@@ -13,6 +13,7 @@ mod js;
 mod junit;
 mod kubectl;
 mod lint;
+mod npm;
 mod python;
 mod report;
 mod schema;

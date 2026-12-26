@@ -1,5 +1,6 @@
 {
   "commands": [
+    "npm outdated",
     "cmake --build build",
     "gradle test",
     "mvn test",
@@ -65,6 +66,10 @@
     "cd app && env A=1 B=2 /opt/bin/"
   ],
   "runners": [
+    "npm outdated --omit=dev",
+    "npm outdated --omit dev",
+    "npm outdated @scope/pkg lodash",
+    "npm outdated --omit=optional",
     "cmake --build \"build dir\" -j 3",
     "cmake --build . --target app --parallel 4",
     "cmake --build build -j4",
@@ -241,6 +246,16 @@
     ]
   ],
   "passthrough": [
+    "npm outdated --json",
+    "npm outdated --long",
+    "npm outdated -p",
+    "npm outdated --workspace app",
+    "npm outdated --help",
+    "npm outdated --version",
+    "npm outdated --global",
+    "npm outdated --all",
+    "npm audit",
+    "npm update",
     "cmake -S . -B build",
     "cmake --build build -v",
     "cmake --build build --verbose",
