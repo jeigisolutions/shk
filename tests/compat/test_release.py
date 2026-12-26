@@ -16,6 +16,12 @@ from release_tools import TOOLS, check_latest, resolve_one
 class ReleaseTests(unittest.TestCase):
     """Cover source selection, deterministic replay, contracts, privacy and publication."""
 
+    def test_compose_project_name(self):
+        """A probe-_xxx or probe-xxx_ directory must never supply the image name."""
+        case = next(c for c in scenarios("linux") if c["id"] == "docker-compose")
+        compose = SUITE["fixtures"][case["fixture"]]["files"]["compose.yaml"]
+        self.assertRegex(compose, r"(?m)^name: [a-z][a-z0-9]*$")
+
     def test_cmake_shares_the_ctest_lock(self):
         """Resolve the CMake distribution once, including its eventual archive digest."""
         from release_tools import resolve

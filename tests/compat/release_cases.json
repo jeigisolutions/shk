@@ -135,7 +135,7 @@
       "files": {
         "Dockerfile": "FROM scratch\nCOPY value /value\n",
         "value": "42",
-        "compose.yaml": "services:\n  probe:\n    build: .\n"
+        "compose.yaml": "name: shkcompat\nservices:\n  probe:\n    build: .\n"
       }
     },
     "swift": {
