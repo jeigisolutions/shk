@@ -1,0 +1,8 @@
+Repository,Command label,Outcome,Raw tokens,RTK 0.48.0 tokens,SHK 0.1.5 tokens,Exit code (all three),Invocation,SHK reduction vs raw
+Wikipedia iOS,xcodebuild build,WMFLocalizations · Clean build passed,107038,2899,2,0,"xcodebuild -scheme WMFLocalizations -destination 'generic/platform=iOS Simulator' -derivedDataPath ""$DD"" -skipPackageUpdates -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO build",99.99813%
+Immer,npx vitest run,"3,750 tests · 1 injected failure",146620,146619,70,1,npx vitest run __tests__/base.js,99.95226%
+ripgrep,cargo test,"1,154 passed · 3 ignored",14568,21,10,0,cargo test --workspace --locked,99.93136%
+HTTPX,.venv/bin/pytest,"1,416 passed · 1 failed · 1 skipped",1359,1358,106,1,.venv/bin/pytest,92.20015%
+Cargo,gh pr checks,30 of 30 PR checks passed,1063,22,9,0,gh pr checks 17971 -R rust-lang/cargo,99.15334%
+fd,cargo check,Compile failed · 1 type mismatch,141,86,63,101,cargo check --locked,55.31915%
+Combined,,,270789,151005,260,,,99.90398%

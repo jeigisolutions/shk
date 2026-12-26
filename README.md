@@ -21,13 +21,15 @@
 
 We added one failing test to Immer’s Vitest suite. The run produced **146,620 tokens** of output. **Shrink (`shk`)** returned the test name, file, line number and assertion message in **70 tokens**.
 
-When Xcode built the Wikipedia iOS `WMFLocalizations` package without warnings, SHK reduced **113,261 tokens** to **2** — `OK` and a newline.
+A clean Xcode build of the Wikipedia iOS `WMFLocalizations` package produced **107,038 tokens**. SHK returned **2** — `OK` and a newline.
+
+Across six public repositories, SHK v0.1.5 reduced the combined output from **270,789 tokens to 260**, a **99.9% reduction**.
 
 <p align="center">
-  <img src="assets/benchmark-tokens.svg" alt="Token counts for six public repositories with the native CLI, RTK and SHK" width="100%" />
+  <img src="assets/benchmark-tokens.svg" alt="Six commands produced 270,789 tokens with the native CLI, 151,005 with RTK 0.48.0 and 260 with SHK 0.1.5" width="100%" />
 </p>
 
-*Token counts use `o200k_base` and include stdout and stderr. [See the six repositories, commands and hook timings](docs/BENCHMARKS.md#public-repository-benchmarks).*
+[Results by repository](docs/BENCHMARKS.md#public-repository-benchmarks) · [Methodology](docs/benchmarks/v0.1.5/methodology.md) · [Commands and results (CSV)](docs/benchmarks/v0.1.5/results.csv) · [Hook timings](docs/BENCHMARKS.md#hook-overhead)
 
 ---
 

@@ -46,4 +46,4 @@ shk gh pr checks | run view
 - For ESLint, read every location in each error or warning group. Groups share a rule and message. Use the exit code to detect warning limits.
 - For Jest and Vitest, read `expected` and `actual` when present. The `message` retains multiline comparisons and application frames.
 - For pytest, read `assertion` and `message` together. Do not assign expected and actual values from operand order. Default counts are at the root on success and failure. Use `file` when present, otherwise read the path from the test ID.
-- For raw logs, run the underlying command outside the agent hook.
+- For raw logs or a native benchmark baseline, run the underlying command outside the agent hook.
