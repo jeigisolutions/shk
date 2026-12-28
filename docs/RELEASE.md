@@ -6,7 +6,7 @@ A release requires five successful builds and a passing [compatibility workflow]
 
 1. Run **Release compatibility** on the candidate branch in GitHub Actions. Use a branch with the previous stable tag in its history.
 2. Review the changes in the three `compatibility-<lane>` artifacts. Each includes a proposed `snapshot.json`. Linux also includes `package-lock.json` and `requirements.txt`. Compare the versions, checksums, test inputs, exit codes, normalized token counts and output digests with the last release. Investigate changed results with the [scenario definitions](../tests/compat/release_cases.json) and a local reproduction before accepting them.
-3. Commit the reviewed files under `tests/compat/baselines/linux/`, `tests/compat/baselines/macos/` and `tests/compat/baselines/windows/`. Each release tag preserves that release's baselines. Preparation never edits these directories.
+3. Commit the reviewed files under `tests/compat/baselines/linux/`, `tests/compat/baselines/macos/` and `tests/compat/baselines/windows/`. Each release tag preserves that release's baselines. Preparation never edits these directories. Update [Supported tools and verified versions](SUPPORTED_TOOLS.md) from these reviewed snapshots, including the SHK version, tested platforms and command limitations.
 4. Tag the reviewed commit. The release workflow checks all upstream versions again. If a release appeared since preparation, repeat the review. An absent baseline, missing binary, unexpected exit, failed assertion, changed output, token drift or checksum mismatch blocks publication.
 
 The first release after v0.1.3 needs all three snapshots. v0.1.3 predates the lock format, so its binary runs against the new tools only. Later releases require the previous tag's locks too.

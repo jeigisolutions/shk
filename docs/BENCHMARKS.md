@@ -1,5 +1,7 @@
 # Shrink (`shk`) Benchmark Ledger
 
+[Supported tools and verified versions](SUPPORTED_TOOLS.md) lists the release compatibility coverage and command limitations.
+
 ## Public repository benchmarks
 
 On 26 December 2026, SHK v0.1.5 reduced the combined output of six commands from **270,789 tokens to 260** (99.9%). RTK 0.48.0 returned **151,005 tokens**. All three variants returned the same exit code for each command.

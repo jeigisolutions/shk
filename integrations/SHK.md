@@ -2,6 +2,8 @@
 
 Use `shk` to get compact output on noisy dev commands (works alongside or without `PreToolUse` hooks).
 
+[Supported tools and verified versions](../docs/SUPPORTED_TOOLS.md) lists the release compatibility coverage and command limitations.
+
 ## Rule
 
 Prefix **only** supported commands with `shk` (do not wrap `cat`, `sed`, `rg`, `git diff`, `tsc --build`, `gh run list`, etc.):

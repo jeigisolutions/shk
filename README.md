@@ -86,6 +86,8 @@ The hook leaves pipelines and redirections alone. If you ask for a specific form
 
 Prefix any of these commands with `shk`, or [set up your agent](#work-in-your-agent) to do it automatically.
 
+[Supported tools and verified versions](docs/SUPPORTED_TOOLS.md) lists the tested versions, platforms, requirements and limitations for every tool below.
+
 | Ecosystem | Supported commands | Common invocation forms | Output SHK reads |
 |---|---|---|---|
 | **Rust** | `cargo check\|c`, `cargo build\|b`, `cargo clippy`, `cargo doc`, `cargo test\|t`, `cargo nextest run`, `cargo fmt --check`, `cargo deny check` | `VAR=VAL`, `env`, full paths, `cd <dir> && …`, Cargo global options | `--message-format=json`, `--format json`, `libtest` and nextest summaries, rustfmt diffs |
@@ -151,6 +153,7 @@ shk xcodebuild -scheme App build
 
 ## Documentation
 
+- [Supported tools](docs/SUPPORTED_TOOLS.md) — verified versions, tested platforms and command limitations.
 - [Installation](docs/INSTALL.md) — install the binary, configure an agent or remove an integration.
 - [Benchmarks](docs/BENCHMARKS.md) — compare token counts and inspect the commands, revisions and sample outputs.
 - [Corpus testing](docs/CORPUS_TESTING.md) — run compatibility checks against installed tools and public repositories.
