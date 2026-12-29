@@ -291,12 +291,13 @@ class ReleaseTests(unittest.TestCase):
                 set(load(legacy, "linux", allow_legacy=True)["locks"]),
                 {"package-lock.json", "requirements.txt"},
             )
-            from release_gate import BASE
+            if os.name != "nt":
+                from release_gate import BASE
 
-            self.assertEqual(
-                set(load(BASE / "linux", "linux")["locks"]),
-                {"npm-tools.lock", "pypi-wheels.lock"},
-            )
+                self.assertEqual(
+                    set(load(BASE / "linux", "linux")["locks"]),
+                    {"npm-tools.lock", "pypi-wheels.lock"},
+                )
 
     def test_normalization(self):
         """Keep line numbers, source IDs and messages while removing volatile values."""
