@@ -35,6 +35,8 @@ Each measurement includes starting the release binary, sending the hook payload 
 
 The [invocation ledger](INVOCATIONS.md) records 443 rewrites and 147 passthroughs across the [test matrix](../tests/compat/invocations.json). Run `cargo test invocation_compatibility_matrix` to verify the command text and check that rewritten commands are never wrapped twice.
 
+The [onboarding regression test](../tests/install_path_cli.rs) checks clean login-shell PATH resolution and binary identity. `cargo test resolves_shk_after_env_and_shell_quoting` checks already-prefixed commands and preserves explicit paths, pipes and redirections. These are correctness checks, separate from the hook timings above.
+
 ## Additional adapter benchmarks
 
 Counts use `o200k_base` on stdout followed by stderr, including trailing newlines, from local macOS runs on 25 December 2026. RTK 0.48.0 and TRS 0.12.2 ran with default output. All four exit codes matched.

@@ -7,7 +7,7 @@
 **Structured CLI output for coding agents.**  
 *A Rust CLI that turns build logs and test results into compact JSON.*
 
-[![Version](https://img.shields.io/badge/version-v0.1.5-22D3EE?labelColor=0F172A)](#quick-start)
+[![Version](https://img.shields.io/badge/version-v0.1.6-22D3EE?labelColor=0F172A)](#quick-start)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34D399?labelColor=0F172A)](Cargo.toml)
 [![Harnesses](https://img.shields.io/badge/harnesses-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20OpenCode%20%7C%20Hermes%20%7C%20Vibe-6366F1?labelColor=0F172A)](#work-in-your-agent)
 
@@ -135,6 +135,8 @@ cargo install --git https://github.com/jeigisolutions/shk.git
 shk init          # Set up SHK for all detected agents
 shk init --all    # Also install guidance for commands SHK leaves untouched
 ```
+
+The installer and `shk init` check that agent login shells can find the installed binary without inheriting your terminal’s custom PATH. Follow any printed PATH warning.
 
 Run `shk init --dry-run` to preview changes. To configure just one agent, choose its [setup command](#work-in-your-agent). To remove the integration, run `shk init --uninstall`.
 

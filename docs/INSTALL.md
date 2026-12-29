@@ -14,7 +14,7 @@
 curl -fsSL https://raw.githubusercontent.com/jeigisolutions/shk/main/install.sh | sh
 ```
 
-`install.sh` detects your OS and CPU architecture (`darwin`, `linux`, `windows` via Git Bash; `x86_64`, `aarch64`) and downloads the matching archive from GitHub Releases into `~/.local/bin` (overridable via `SHK_INSTALL_DIR`).
+`install.sh` detects your OS and CPU architecture (`darwin`, `linux`, `windows` via Git Bash; `x86_64`, `aarch64`) and downloads the matching archive from GitHub Releases into `~/.local/bin` (overridable via `SHK_INSTALL_DIR`). On macOS and Linux, `install.sh` checks your non-interactive login shell (`zsh -lc` / `bash -lc`) starting with `/usr/bin:/bin:/usr/sbin:/sbin`, so a terminal-only PATH entry cannot hide missing agent setup. It verifies that `shk` resolves to the installed binary, including through a symlink. With the default install directory, it tries writable `/opt/homebrew/bin` or `/usr/local/bin` locations and verifies reachability after linking. Otherwise it prints the profile change needed; a custom `SHK_INSTALL_DIR` never creates these symlinks.
 
 Supported release targets:
 - `aarch64-apple-darwin` (Apple Silicon macOS)
@@ -71,7 +71,7 @@ What `shk init` configures (all defined in [`integrations/agents.json`](../integ
 - **Windsurf / Kimi AI**: rules-file includes (`@~/.config/shk/SHK.md`).
 
 > **Why does `shk init` write the absolute path to `shk`?**
-> Agent shells often run non-interactively without `~/.local/bin` or `~/.cargo/bin` on `PATH`. Storing the resolved binary path guarantees hooks never fail with `command not found`.
+> Agent shells often run non-interactively without `~/.local/bin` or `~/.cargo/bin` on `PATH`. The hook uses the resolved binary path, including when a simple command already starts with `shk`, quoted `"shk"`, or `env VAR=VAL shk`. `shk init` also records the binary path in the generated instructions and runs the same clean-PATH check as the installer. Compound scripts still need a working PATH or an explicit binary path.
 
 ---
 

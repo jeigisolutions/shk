@@ -191,18 +191,35 @@ pub fn rewrite_command(cmd: &str, shk_bin: &str) -> Option<String> {
             .map(|(k, v)| (k.to_owned(), v.to_owned())),
     );
     let (program, args) = command.split_first()?;
-    if program_basename(program) == "shk" || !dispatch::is_supported(program, args, &env) {
+    if program_basename(program) == "shk" {
+        if program == "shk" && shk_bin != "shk" {
+            let index = words.len() - command.len();
+            let start = offsets[index];
+            let end = offsets
+                .get(index + 1)
+                .map(|&next| cmd[..next].trim_end_matches([' ', '\t']).len())
+                .unwrap_or(cmd.len());
+            let bin = quote_shk_bin(shk_bin);
+            return Some(format!("{}{bin}{}", &cmd[..start], &cmd[end..]));
+        }
         return None;
     }
-    let bin = if shk_bin
+    if !dispatch::is_supported(program, args, &env) {
+        return None;
+    }
+    let bin = quote_shk_bin(shk_bin);
+    Some(format!("{}{bin} {}", &cmd[..offset], &cmd[offset..]))
+}
+
+fn quote_shk_bin(shk_bin: &str) -> String {
+    if shk_bin
         .bytes()
         .all(|b| b.is_ascii_alphanumeric() || b"/._-:".contains(&b))
     {
         shk_bin.to_owned()
     } else {
         format!("'{}'", shk_bin.replace('\'', "'\\''"))
-    };
-    Some(format!("{}{bin} {}", &cmd[..offset], &cmd[offset..]))
+    }
 }
 
 #[cfg(test)]
@@ -411,6 +428,75 @@ mod tests {
         assert!(rewrite_command("cargo test | head -n 20", "shk").is_none());
         assert!(rewrite_command("shk cargo test", "shk").is_none());
         assert!(rewrite_command("/Users/j/.cargo/bin/shk cargo test", "shk").is_none());
+        assert!(
+            rewrite_command(
+                "/Users/j/.cargo/bin/shk cargo test",
+                "/Users/j/.cargo/bin/shk"
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn resolves_bare_shk_to_absolute_binary_path() {
+        assert_eq!(
+            rewrite_command("shk cargo test --lib --offline", "/Users/j/.cargo/bin/shk").as_deref(),
+            Some("/Users/j/.cargo/bin/shk cargo test --lib --offline")
+        );
+        assert_eq!(
+            rewrite_command("cd /repo && CI=1 shk git status", "/Users/j/.cargo/bin/shk")
+                .as_deref(),
+            Some("cd /repo && CI=1 /Users/j/.cargo/bin/shk git status")
+        );
+        assert_eq!(
+            rewrite_command("shk --pretty cargo check", "/tool's dir/shk").as_deref(),
+            Some("'/tool'\\''s dir/shk' --pretty cargo check")
+        );
+        assert!(
+            rewrite_command(
+                "/Users/j/.cargo/bin/shk cargo test --lib --offline",
+                "/Users/j/.cargo/bin/shk"
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn resolves_shk_after_env_and_shell_quoting() {
+        let bin = "/tools/shk";
+        for (command, expected) in [
+            ("env CI=1 shk cargo test", "env CI=1 /tools/shk cargo test"),
+            (
+                "env -- CI=1 'shk'  cargo test",
+                "env -- CI=1 /tools/shk  cargo test",
+            ),
+            (
+                "CI=1 /usr/bin/env X='a b' \"shk\" --version",
+                "CI=1 /usr/bin/env X='a b' /tools/shk --version",
+            ),
+            (
+                "command \"shk\"\t--version",
+                "command /tools/shk\t--version",
+            ),
+            (
+                "cd 'my repo' && env CI=1 sh\\k git status",
+                "cd 'my repo' && env CI=1 /tools/shk git status",
+            ),
+            ("'shk'", "/tools/shk"),
+        ] {
+            let rewritten = rewrite_command(command, bin).unwrap();
+            assert_eq!(rewritten, expected, "{command}");
+            assert!(rewrite_command(&rewritten, bin).is_none(), "{rewritten}");
+        }
+        for command in [
+            "env CI=1 '/other path/shk' cargo test",
+            "env -i shk cargo test",
+            "env CI=1 shk cargo test | head",
+            "env CI=1 shk cargo test > result",
+            "shk cargo test; git status",
+        ] {
+            assert!(rewrite_command(command, bin).is_none(), "{command}");
+        }
     }
 
     #[test]

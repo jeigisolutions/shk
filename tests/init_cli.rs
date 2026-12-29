@@ -76,6 +76,7 @@ fn default_init_wires_hooks_and_core_shk_md_without_hygiene() {
     assert_eq!(claude_md.matches("SHK.md").count(), 1);
     let shk_md = fs::read_to_string(home.join(".config/shk/SHK.md")).unwrap();
     assert!(shk_md.contains("shk cargo check"));
+    assert!(shk_md.contains("Binary path:"));
     assert!(!shk_md.contains("CLI Token Hygiene"));
 
     let gemini = fs::read_to_string(home.join(".gemini/config/hooks.json")).unwrap();

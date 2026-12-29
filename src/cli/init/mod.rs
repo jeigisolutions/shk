@@ -92,10 +92,19 @@ fn plan_init<'a>(
     let hook_cmd = format!("{shk_bin} hook");
     let shk_md_path = home.join(&registry.instructions_dest);
 
-    let desired_md = if opts.with_hygiene {
-        format!("{}\n{}", SHK_MD_CONTENT.trim_end(), CLI_HYGIENE_MD_CONTENT)
+    let base_md = if Path::new(shk_bin).is_absolute() {
+        format!(
+            "{}\n\n- Binary path: `{shk_bin}` (use this if bare `shk` is not on a non-interactive shell `PATH`).\n",
+            SHK_MD_CONTENT.trim_end()
+        )
     } else {
         SHK_MD_CONTENT.to_string()
+    };
+
+    let desired_md = if opts.with_hygiene {
+        format!("{}\n{}", base_md.trim_end(), CLI_HYGIENE_MD_CONTENT)
+    } else {
+        base_md
     };
 
     Some(InitPlan {
@@ -152,11 +161,60 @@ pub fn run_init(args: &[String], apply: impl FnOnce(InitPlan<'_>) -> Result<(), 
         .and_then(|p| p.to_str().map(str::to_string))
         .unwrap_or_else(|| "shk".to_string());
 
-    if let Some(plan) = plan_init(&registry, &home, &shk_bin, &opts)
-        && let Err(err) = apply(plan)
-    {
-        eprintln!("shk init: {err}");
-        return 1;
+    if let Some(plan) = plan_init(&registry, &home, &shk_bin, &opts) {
+        let warn_path = !plan.uninstall;
+        if let Err(err) = apply(plan) {
+            eprintln!("shk init: {err}");
+            return 1;
+        }
+        if warn_path {
+            warn_if_not_on_login_path(&shk_bin);
+        }
     }
     0
 }
+
+#[cfg(unix)]
+fn warn_if_not_on_login_path(shk_bin: &str) {
+    let shell = env::var("SHELL")
+        .ok()
+        .filter(|s| s.ends_with("/zsh") || s.ends_with("/bash"))
+        .unwrap_or_else(|| "/bin/sh".to_string());
+    // A terminal's custom PATH must not mask missing agent-shell setup.
+    let reachable = std::process::Command::new(&shell)
+        .env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+        .args([
+            "-lc",
+            "resolved=$(command -v shk) && [ \"$resolved\" -ef \"$1\" ]",
+            "shk-path-check",
+            shk_bin,
+        ])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success());
+    if reachable {
+        return;
+    }
+    let profile = if shell.ends_with("/zsh") {
+        "~/.zprofile"
+    } else if shell.ends_with("/bash") {
+        "~/.bash_profile"
+    } else {
+        "~/.profile"
+    };
+    let bin_dir = Path::new(shk_bin)
+        .parent()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|| "$HOME/.local/bin".to_string());
+    eprintln!(
+        "\nWarning: this SHK installation is not reachable as `shk` from a clean non-interactive login shell PATH ({shell} -lc)."
+    );
+    eprintln!(
+        "Hook-rewritten commands use `{shk_bin}` automatically, but manual `shk ...` calls in compound scripts will fail unless you symlink it into a default PATH dir (e.g. `ln -sf \"{shk_bin}\" /opt/homebrew/bin/shk`) or add `export PATH=\"{bin_dir}:$PATH\"` to {profile}."
+    );
+}
+
+#[cfg(not(unix))]
+fn warn_if_not_on_login_path(_shk_bin: &str) {}

@@ -33,6 +33,7 @@ shk gh pr checks | run view
 ```
 
 - Supports `env VAR=VAL ...`, full binary paths, and `git -C <dir>`.
+- The hook resolves bare or quoted `shk` in simple commands, including `env VAR=VAL shk ...`, to its installed path. For compound scripts, use a working PATH or the binary path recorded by `shk init`.
 - Keep shell assignments before SHK (`CI=1 shk cargo --offline test`). The hook understands quoted paths, a single leading `cd … &&`, Python and JS runners, and `xcrun`. Pipelines, redirections and explicit Cargo message formats stay native.
 - `tsc --noEmit` stays silent on success. SHK groups repeated errors when the JSON saves at least 20% in bytes. Otherwise it preserves native output.
 - Clean `cargo fmt --check`, `go build` and `eslint` runs are silent. Check their exit code. Most other clean diagnostic commands print `OK`. Warnings, failures and test totals usually use JSON. Use `--pretty` for JSON on clean checks too.
