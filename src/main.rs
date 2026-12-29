@@ -24,6 +24,7 @@ Shrink (shk) {VERSION} - semantic CLI output extractor for coding agents
 USAGE:
   shk [--pretty] [env VAR=VAL ...] <command> [args...]
   shk init [--all] [--dry-run] [--uninstall]   (wire coding agent hooks)
+  shk update [--check] [--version <vX.Y.Z>]    (self-update binary & agent setup)
   shk hook                                     (PreToolUse stdin/stdout JSON rewriter)
 
 SUPPORTED (compact JSON, `OK` for clean checks, silent for clean ESLint, rustfmt and go build):
@@ -90,6 +91,18 @@ fn main() -> ExitCode {
     if remaining[0] == "init" {
         return ExitCode::from(
             init::run_init(&remaining[1..], init::patchers::apply).clamp(0, 255) as u8,
+        );
+    }
+
+    if remaining[0] == "update" {
+        return ExitCode::from(
+            init::run_update(
+                &remaining[1..],
+                init::patchers::inspect_instructions,
+                init::patchers::resolve_latest_tag,
+                init::patchers::install_release,
+            )
+            .clamp(0, 255) as u8,
         );
     }
 

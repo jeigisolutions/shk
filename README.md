@@ -140,6 +140,13 @@ The installer and `shk init` check that agent login shells can find the installe
 
 Run `shk init --dry-run` to preview changes. To configure just one agent, choose its [setup command](#work-in-your-agent). To remove the integration, run `shk init --uninstall`.
 
+To update an existing installation later (binary + configured agent instructions):
+
+```bash
+shk update            # Download, verify SHA-256, and update to the latest release
+shk update --check    # Check if a newer release is available
+```
+
 ### 3. Or Use Directly as a CLI Wrapper
 
 You can try SHK without configuring an agent. Add `--pretty` before the command to see the full, indented JSON report.

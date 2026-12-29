@@ -219,6 +219,23 @@ pub(crate) struct InitPlan<'a> {
     pub uninstall: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ExistingInstructions {
+    Missing,
+    CoreOnly,
+    WithHygiene,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct UpdateInstallPlan {
+    pub base_url: String,
+    pub tag: String,
+    pub artifact: String,
+    pub ext: &'static str,
+    pub target_exe: PathBuf,
+    pub refresh_init: Option<bool>,
+}
+
 #[derive(Deserialize)]
 pub(crate) struct AgentSpec {
     pub id: String,

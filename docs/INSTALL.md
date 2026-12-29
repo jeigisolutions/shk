@@ -1,8 +1,9 @@
 # Installing Shrink (`shk`) & Agent Integrations
 
-`shk` ships as a single self-contained Rust binary with two built-in setup commands:
+`shk` ships as a single self-contained Rust binary with three built-in lifecycle commands:
 - `shk hook` — native `PreToolUse` JSON rewriter for **Claude Code**, **Codex**, **OpenCode**, and **Antigravity / Gemini**.
 - `shk init` — pure-Rust agent configurator (zero Python, zero `jq`, cross-platform).
+- `shk update` — self-updater that verifies `SHA256SUMS.txt` from GitHub Releases, replaces the binary in place, and refreshes configured `SHK.md` instructions.
 
 ---
 
@@ -36,6 +37,19 @@ Verify the binary:
 ```bash
 shk --version
 ```
+
+### Updating `shk`
+
+Once installed, update in place without re-running `install.sh`:
+
+```bash
+shk update                    # Update to the latest GitHub Release (verifies SHA-256)
+shk update --check            # Check for updates without downloading or modifying files
+shk update --version v0.2.0   # Install a specific release tag
+shk update --no-init          # Update the binary only without refreshing ~/.config/shk/SHK.md
+```
+
+If `shk init` was previously configured, `shk update` automatically invokes the newly installed binary's `init` (preserving `--all` hygiene rules when present) so `~/.config/shk/SHK.md` and agent hooks stay in sync.
 
 ---
 
