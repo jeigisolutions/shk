@@ -20,7 +20,7 @@
   },
   "lane": "linux",
   "locks": {
-    "package-lock.json": "13700a1c7a20d72ebda9f46bbeb62e395b4733c9cb463c2f6988e91e458c8407",
+    "package-lock.json": "9b0a974331e0a2dbb2fd681f311366a5eeb942a4c3f4f81784cf1110997076a1",
     "requirements.txt": "280155c78b2d7d24b66cb016fb0520dfa3712894e0d29978d219ff7f42f8cc83"
   },
   "results": {
@@ -712,10 +712,10 @@
       "version": "1.17.3"
     },
     "tofu": {
-      "sha256": "fd5382d25a14f19fd03c6190407bd1e940492b81cbf72c00a6d0743a0eba7068",
+      "sha256": "0d0db2d476be176904cb4f3052560ee9ca2c85cf6c8d707186988ffd4ef18bea",
       "source": "https://api.github.com/repos/opentofu/opentofu/releases/latest",
-      "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_linux_amd64.zip",
-      "version": "1.13.13"
+      "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.14/tofu_1.13.14_linux_amd64.zip",
+      "version": "1.13.14"
     },
     "tsc": {
       "integrity": "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==",

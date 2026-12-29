@@ -186,6 +186,8 @@ Comparison: RTK vs `shk` (release build)
 }
 ```
 
+When a failing `cargo test` assertion contains heavily quoted payloads where JSON escaping would expand the report (for example, 1,000 quoted strings plus one compiler warning: 18,223 bytes as JSON), compact `shk cargo test` falls back to the 16,462-byte plain `libtest` output with `warning: 1 compiler warning` appended and exit code `101` preserved (`--pretty` still returns structured JSON).
+
 ---
 
 ## 2. Git (`status`, `log`, `diff`, `show`) — Multi-Crate Rust Workspace

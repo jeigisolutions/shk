@@ -1,6 +1,6 @@
 # Supported tools and verified versions
 
-SHK v0.1.5 supports the commands below. Prefix a command with `shk`, or [configure your coding agent](../README.md#work-in-your-agent) to do it automatically.
+SHK v0.2.0 supports the commands below. Prefix a command with `shk`, or [configure your coding agent](../README.md#work-in-your-agent) to do it automatically.
 
 The verified versions come from the reviewed [Linux](../tests/compat/baselines/linux/snapshot.json), [macOS](../tests/compat/baselines/macos/snapshot.json) and [Windows](../tests/compat/baselines/windows/snapshot.json) release snapshots. Each row identifies the platform on which that version was exercised. A verified version is an exact test point. Minimum requirements are stated separately where established.
 
@@ -15,7 +15,7 @@ The verified versions come from the reviewed [Linux](../tests/compat/baselines/l
 
 | Tool | Supported commands | Verified version | Tested platform | Requirements and limitations |
 |---|---|---|---|---|
-| Rust toolchain | `cargo check`, `cargo build`, `cargo clippy`, `cargo doc`, `cargo test`, `cargo fmt --check` | 1.101.0 | Linux | Includes Cargo, rustc, Clippy and rustfmt from this toolchain. Compiler diagnostics use JSON. Tests and formatting use their native reports. Aliases `c`, `b` and `t` are recognized. |
+| Rust toolchain | `cargo check`, `cargo build`, `cargo clippy`, `cargo doc`, `cargo test`, `cargo fmt --check` | 1.101.0 | Linux | Includes Cargo, rustc, Clippy and rustfmt from this toolchain. Compiler diagnostics use JSON. Tests and formatting use their native reports; failing `cargo test` runs fall back to plain test output with any compiler warning count when JSON would grow. Aliases `c`, `b` and `t` are recognized. |
 | Go | `go test`, `go build` | 1.27.5 | Linux, Windows | Build JSON requires Go 1.24+. Test events use `go test -json`. Supports `go -C`, verbose tests and package patterns. |
 | Maven | `mvn test`, `./mvnw test` | 3.10.3 | Linux | Fresh single-module Surefire XML in `target/surefire-reports`, with matching console totals. Warnings are preserved. Multi-module, ambiguous or stale results stay native. [1] |
 | Gradle | `gradle test`, `./gradlew test` | 9.9.4 | Linux | Fresh root test reports in `build/test-results/test`. Cached tasks, unrelated build failures and ambiguous reports stay native. [1] |
@@ -53,7 +53,7 @@ The verified versions come from the reviewed [Linux](../tests/compat/baselines/l
 | Docker Buildx | `docker buildx build` | 0.39.1 | Linux | Requires the Buildx plugin. Reads BuildKit plain progress. |
 | Docker Compose | `docker compose build` | 5.8.1 | Linux | Requires the Compose plugin. Reads build progress. Other Compose subcommands stay native. |
 | Terraform | `terraform validate`, `plan`, `apply -auto-approve` | 1.17.3 | Linux | Reads JSON validation and event streams. Supports `-chdir`. Interactive apply stays native. Release fixtures use local built-in resources. |
-| OpenTofu | `tofu validate`, `plan`, `apply -auto-approve` | 1.13.13 | Linux | Reads JSON validation and event streams. Supports `-chdir`. Interactive apply stays native. Release fixtures use local built-in resources. |
+| OpenTofu | `tofu validate`, `plan`, `apply -auto-approve` | 1.13.14 | Linux | Reads JSON validation and event streams. Supports `-chdir`. Interactive apply stays native. Release fixtures use local built-in resources. |
 | Ansible | `ansible-playbook` | Ansible 15.1.0 / ansible-core 2.22.1 | Linux | Uses the JSON stdout callback. An explicitly configured callback stays native, as do listing, syntax-check and step modes. |
 | Kubernetes CLI | `kubectl get`, `apply`, `rollout status` | 1.38.0 | Linux | Reads JSON for `get`, resource changes for `apply` and rollout status. Watch and explicit output modes stay native. This is the client version. The gate uses loopback API fixtures. |
 

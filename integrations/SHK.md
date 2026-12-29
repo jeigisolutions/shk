@@ -43,7 +43,7 @@ shk gh pr checks | run view
 - For `npm outdated`, read `rows` using the `columns` array. Replace `{package}` in the shared `location` with the package name. Exit 1 can mean updates are available. An empty successful report stays silent.
 - CMake reports compile and link counts separately from completed targets. An up-to-date build can list targets with zero compile and link steps.
 - CTest uses a private JUnit report. Read the failed test’s full output in `failures[].output`. Unknown or short results stay native.
-- Passing tests report `passed` and any other nonzero counts. Use `--pretty` for `totals` and duration.
+- Passing tests report `passed` and any other nonzero counts. Failing `cargo test` runs fall back to plain test output with any compiler warning count when JSON escaping would expand the output. Use `--pretty` for `totals` and duration.
 - Read `git log` and Ruff rows using `cols`. Top-level `author`, `date` or `file` applies to every row.
 - For `gh run view`, check the run state and job groups. Jobs with failed steps include `name` and `failed_steps`.
 - For ESLint, read every location in each error or warning group. Groups share a rule and message. Use the exit code to detect warning limits.

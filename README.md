@@ -7,7 +7,7 @@
 **Structured CLI output for coding agents.**  
 *A Rust CLI that turns build logs and test results into compact JSON.*
 
-[![Version](https://img.shields.io/badge/version-v0.1.6-22D3EE?labelColor=0F172A)](#quick-start)
+[![Version](https://img.shields.io/badge/version-v0.2.0-22D3EE?labelColor=0F172A)](#quick-start)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34D399?labelColor=0F172A)](Cargo.toml)
 [![Harnesses](https://img.shields.io/badge/harnesses-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20OpenCode%20%7C%20Hermes%20%7C%20Vibe-6366F1?labelColor=0F172A)](#work-in-your-agent)
 
@@ -90,7 +90,7 @@ Prefix any of these commands with `shk`, or [set up your agent](#work-in-your-ag
 
 | Ecosystem | Supported commands | Common invocation forms | Output SHK reads |
 |---|---|---|---|
-| **Rust** | `cargo check\|c`, `cargo build\|b`, `cargo clippy`, `cargo doc`, `cargo test\|t`, `cargo nextest run`, `cargo fmt --check`, `cargo deny check` | `VAR=VAL`, `env`, full paths, `cd <dir> && …`, Cargo global options | `--message-format=json`, `--format json`, `libtest` and nextest summaries, rustfmt diffs |
+| **Rust** | `cargo check\|c`, `cargo build\|b`, `cargo clippy`, `cargo doc`, `cargo test\|t`, `cargo nextest run`, `cargo fmt --check`, `cargo deny check` | `VAR=VAL`, `env`, full paths, `cd <dir> && …`, Cargo global options | `--message-format=json`, `--format json`, `libtest` and nextest summaries (falling back to plain test output with compiler warning counts when JSON escaping would expand a failing `cargo test`), rustfmt diffs |
 | **Go** | `go test`, `go build` | `go -C <dir>`, `go test -v`, `go test ./...` | Test and build events from `-json` (Go 1.24+ for builds) |
 | **Gradle** | `gradle test`, `./gradlew test` | `clean test`, `--offline`, `--tests` | Fresh root test reports with failure details. Cached tasks and build errors stay native. JSON must save at least 20% in bytes. |
 | **Maven** | `mvn test`, `./mvnw test` | `clean test`, `-B`, `-Dtest=…` | Fresh single-module Surefire XML with matching console totals. Keeps warnings and returns native output unless JSON saves at least 20% in bytes. |

@@ -165,6 +165,20 @@ fn present<T: Serialize>(
         Outcome::Native => return native(),
         Outcome::Check(report) => check(&report, pretty),
         Outcome::Tests(report) => tests(&report, pretty),
+        Outcome::TestsWithFallback {
+            report,
+            fallback_stdout,
+        } => {
+            let text = tests(&report, pretty);
+            if !pretty && report.status == Status::Fail && !fallback_stdout.is_empty() {
+                let fallback = fallback_with_warnings(fallback_stdout, report.totals.warnings);
+                if text.len() + 1 > fallback.len() {
+                    output.stdout = fallback.into();
+                    return output;
+                }
+            }
+            text
+        }
         Outcome::Pytest(report) if report.status == Status::Pass => tests(&report, pretty),
         Outcome::Pytest(report) => to_json(&PytestFailureReport::from(report), pretty),
         Outcome::CleanBuild | Outcome::CleanLint => {
@@ -219,6 +233,17 @@ fn present<T: Serialize>(
 // Measure exactly what will be written, including the final newline and pretty printing.
 fn worthwhile(native: usize, grouped: usize) -> bool {
     native > 0 && grouped <= native - native.div_ceil(5)
+}
+
+fn fallback_with_warnings(mut fallback: String, warnings: usize) -> String {
+    if warnings > 0 {
+        if !fallback.ends_with('\n') {
+            fallback.push('\n');
+        }
+        let noun = if warnings == 1 { "warning" } else { "warnings" };
+        fallback.push_str(&format!("warning: {warnings} compiler {noun}\n"));
+    }
+    fallback
 }
 
 #[cfg(test)]
@@ -292,5 +317,70 @@ mod tests {
         assert!(!worthwhile(100, 81));
         assert!(!worthwhile(101, 81));
         assert!(!worthwhile(0, 0));
+    }
+
+    #[test]
+    fn failing_test_falls_back_to_clean_output_and_preserves_warnings() {
+        let quoted_blob =
+            r#"[Fact { relation: "able", values: [Text("a"), Text("b")] }]"#.repeat(80);
+        let fallback = format!(
+            "---- big_test stdout ----\nassertion `left == right` failed\n  left: {quoted_blob}\n right: []\ntest result: FAILED. 0 passed; 1 failed; 0 ignored\n"
+        );
+        let execution = ExecutionResult::Captured {
+            output: crate::contracts::captured::CapturedOutput {
+                exit_code: 101,
+                stdout: String::new(),
+                stderr: String::new(),
+                duration_s: 0.1,
+            },
+            args: vec![],
+            report: None,
+            reports: vec![],
+        };
+        for (warnings, suffix) in [
+            (0, ""),
+            (1, "warning: 1 compiler warning\n"),
+            (3, "warning: 3 compiler warnings\n"),
+        ] {
+            let report = TestReport {
+                status: Status::Fail,
+                totals: crate::contracts::schema::TestTotals {
+                    tests: 1,
+                    failed: 1,
+                    warnings,
+                    ..Default::default()
+                },
+                failures: vec![TestFailure {
+                    test: "big_test".into(),
+                    file: Some("tests/acquisition.rs".into()),
+                    line: Some(471),
+                    assertion: Some("assertion `left == right` failed".into()),
+                    actual: Some(quoted_blob.clone()),
+                    expected: Some("[]".into()),
+                    message: None,
+                    output: None,
+                }],
+            };
+            let compact = present(
+                &execution,
+                Outcome::<()>::TestsWithFallback {
+                    report: report.clone(),
+                    fallback_stdout: fallback.clone(),
+                },
+                false,
+            );
+            assert_eq!(compact.stdout, format!("{fallback}{suffix}"));
+            assert_eq!(compact.code, 101);
+
+            let pretty = present(
+                &execution,
+                Outcome::<()>::TestsWithFallback {
+                    report,
+                    fallback_stdout: fallback.clone(),
+                },
+                true,
+            );
+            assert!(pretty.stdout.starts_with("{\n  \"status\": \"fail\","));
+        }
     }
 }

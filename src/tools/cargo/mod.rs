@@ -24,6 +24,7 @@ pub enum CargoMode {
 pub enum Report {
     Check(CheckReport),
     Tests(TestReport),
+    TestsWithFallback(TestReport, String),
     Format(FmtReport),
 }
 
@@ -148,7 +149,16 @@ pub fn extract(captured: &CapturedOutput, mode: CargoMode) -> Report {
                 },
                 failures: test_summary.failures,
             };
-            Report::Tests(report)
+            if report.status == Status::Fail
+                && !report.failures.is_empty()
+                && !non_json_lines.is_empty()
+            {
+                let mut fallback = non_json_lines.join("\n");
+                fallback.push('\n');
+                Report::TestsWithFallback(report, fallback)
+            } else {
+                Report::Tests(report)
+            }
         }
         CargoMode::FmtCheck | CargoMode::DenyCheck | CargoMode::NextestRun => unreachable!(),
     }

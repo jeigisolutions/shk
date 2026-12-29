@@ -191,12 +191,19 @@ pub enum Outcome<T> {
     Native,
     Check(CheckReport),
     Tests(TestReport),
+    TestsWithFallback {
+        report: TestReport,
+        fallback_stdout: String,
+    },
     Pytest(TestReport),
     CleanBuild,
     CleanLint,
     CleanFormat(T),
     Report(T),
-    Candidate { report: T, includes_stderr: bool },
+    Candidate {
+        report: T,
+        includes_stderr: bool,
+    },
     CommandError(String),
     SpawnError(String),
 }

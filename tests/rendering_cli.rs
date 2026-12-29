@@ -69,3 +69,33 @@ fn passing_tests_keep_disjoint_counts_and_warnings() {
     assert_eq!(v["totals"]["tests"], 7);
     assert_eq!(v["totals"]["warnings"], 5);
 }
+
+#[test]
+fn cargo_test_fallback_preserves_compiler_warning_count() {
+    let compiler_warning = r#"{"reason":"compiler-message","message":{"message":"unused variable: `marker`","code":{"code":"unused_variables"},"level":"warning","spans":[{"file_name":"src/lib.rs","line_start":3,"is_primary":true}],"children":[]}}"#;
+    let payload = r#""quoted value", "#.repeat(200);
+    let libtest = format!(
+        "running 2 tests\ntest ok_case ... ok\ntest big_case ... FAILED\n\nfailures:\n\n---- big_case stdout ----\nthread 'big_case' panicked at src/lib.rs:4:5:\nassertion `left == right` failed\n  left: [{payload}]\n right: []\n\nfailures:\n    big_case\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    );
+    let stream = format!("{compiler_warning}\n{libtest}");
+
+    let compact = common::tool_output(&["cargo", "test"], &stream, 101);
+    assert!(compact.stderr.is_empty());
+    let text = String::from_utf8(compact.stdout).unwrap();
+    assert!(
+        !text.starts_with('{'),
+        "expected plain-text fallback, got JSON"
+    );
+    assert!(text.contains("src/lib.rs:4:5:"));
+    assert_eq!(text.matches("quoted value").count(), 200);
+    assert!(
+        text.ends_with("warning: 1 compiler warning\n"),
+        "missing compiler warning summary: {text}"
+    );
+
+    let pretty = tool_stdout(&["--pretty", "cargo", "test"], &stream, 101);
+    let parsed: serde_json::Value = serde_json::from_slice(&pretty).unwrap();
+    assert_eq!(parsed["status"], "fail");
+    assert_eq!(parsed["totals"]["warnings"], 1);
+    assert_eq!(parsed["totals"]["failed"], 1);
+}

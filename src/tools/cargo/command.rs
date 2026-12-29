@@ -29,6 +29,10 @@ impl Adapter for Cargo {
         match cargo::extract(capture.out, self.mode) {
             Report::Check(report) => Outcome::Check(report),
             Report::Tests(report) => Outcome::Tests(report),
+            Report::TestsWithFallback(report, fallback_stdout) => Outcome::TestsWithFallback {
+                report,
+                fallback_stdout,
+            },
             Report::Format(report) if report.status == crate::contracts::schema::Status::Pass => {
                 Outcome::CleanFormat(report)
             }
