@@ -16,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TOOLS = json.loads((HERE / "release_tools.json").read_text())
 LANES = ("linux", "macos", "windows")
+STORED_LOCKS = {"npm": "npm-tools.lock", "pypi": "pypi-wheels.lock"}
 
 
 def require(ok, reason):
@@ -280,6 +281,7 @@ def package_env(root, env, locked, system, fresh):
     }
     if not packages:
         return
+    stored = root.parent / "locks" / STORED_LOCKS[system]
     root.mkdir()
     if system == "npm":
         manifest = {
@@ -294,7 +296,7 @@ def package_env(root, env, locked, system, fresh):
         if fresh:
             run(["npm", "install", "--package-lock-only", *opts], root, env)
         else:
-            shutil.copyfile(root.parent / "locks" / lock.name, lock)
+            shutil.copyfile(stored, lock)
         npm_lock = json.loads(lock.read_text())
         data = npm_lock["packages"]
         for pkg in data.values():
@@ -348,7 +350,7 @@ def package_env(root, env, locked, system, fresh):
                 env,
             )
         else:
-            shutil.copyfile(root.parent / "locks" / lock.name, lock)
+            shutil.copyfile(stored, lock)
         run(
             [
                 "uv",
@@ -366,7 +368,7 @@ def package_env(root, env, locked, system, fresh):
         )
         prepend(env, root / ".venv/bin")
     if fresh:
-        shutil.copyfile(lock, root.parent / "locks" / lock.name)
+        shutil.copyfile(lock, stored)
 
 
 def prepend(env, path):

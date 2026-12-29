@@ -22,6 +22,7 @@ from release_cases import ENCODING, inventory, scenarios, suite
 from release_tools import (
     HERE,
     LANES,
+    STORED_LOCKS,
     TOOLS,
     check_latest,
     digest,
@@ -34,7 +35,11 @@ from release_tools import (
 BASE = HERE / "baselines"
 WORK = HERE.parents[1] / "target" / "release-checks"
 SNAPSHOT = "snapshot.json"
-LOCKS = ("package-lock.json", "requirements.txt")
+LOCKS = tuple(STORED_LOCKS.values())
+LEGACY_LOCKS = {
+    "package-lock.json": STORED_LOCKS["npm"],
+    "requirements.txt": STORED_LOCKS["pypi"],
+}
 
 
 def canonical(value):
@@ -84,13 +89,22 @@ def save(path, data):
         file.write(text)
 
 
-def load(path, lane):
+def load(path, lane, allow_legacy=False):
     """Verify all review files before using their contents for a replay."""
     data = json.loads((path / SNAPSHOT).read_text(encoding="utf-8"))
     require(data["lane"] == lane, "Incorrect baseline platform")
-    expected = set(LOCKS) if lane == "linux" else set()
-    require(set(data["locks"]) == expected, "Incomplete package locks")
-    for name in expected:
+    valid = (
+        (
+            {frozenset(LOCKS), frozenset(LEGACY_LOCKS)}
+            if allow_legacy
+            else {frozenset(LOCKS)}
+        )
+        if lane == "linux"
+        else {frozenset()}
+    )
+    actual = frozenset(data["locks"])
+    require(actual in valid, "Incomplete package locks")
+    for name in sorted(actual):
         require(digest(path / name) == data["locks"][name], f"Hash mismatch for {name}")
         portable((path / name).read_text(encoding="utf-8"))
     portable(canonical(data))
@@ -157,7 +171,7 @@ def execute(args):
     previous = args.previous
     previous_path = args.previous_baselines / lane if args.previous_baselines else None
     previous_snapshot = (
-        load(previous_path, lane)
+        load(previous_path, lane, allow_legacy=True)
         if previous_path and (previous_path / SNAPSHOT).exists()
         else None
     )
@@ -182,7 +196,9 @@ def execute(args):
         (root / "locks").mkdir()
         if reference:
             for name in reference["locks"]:
-                shutil.copyfile(inputs / name, root / "locks" / name)
+                shutil.copyfile(
+                    inputs / name, root / "locks" / LEGACY_LOCKS.get(name, name)
+                )
         env, versions = provision(root, locked, not reference)
         (root / "versions.json").write_text(
             json.dumps(versions, indent=2), encoding="utf-8"

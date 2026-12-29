@@ -76,7 +76,7 @@ jobs:
           name: compatibility-${{ matrix.lane }}
           path: |
             target/release-checks/review/${{ matrix.lane }}/snapshot.json
-            target/release-checks/review/${{ matrix.lane }}/package-lock.json
-            target/release-checks/review/${{ matrix.lane }}/requirements.txt
+            target/release-checks/review/${{ matrix.lane }}/npm-tools.lock
+            target/release-checks/review/${{ matrix.lane }}/pypi-wheels.lock
           if-no-files-found: error
           retention-days: 30

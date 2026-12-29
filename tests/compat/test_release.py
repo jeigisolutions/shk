@@ -240,6 +240,64 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load(folder, "linux")
 
+    def test_lockfiles_avoid_dependency_graph_names_and_accept_legacy_prior(self):
+        """Current Linux baselines require non-manifest lock names; prior tags accept v0.1.5 names."""
+        from release_tools import digest
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            current = root / "current"
+            current.mkdir()
+            for name, body in (
+                ("npm-tools.lock", '{"lockfileVersion": 3}\n'),
+                ("pypi-wheels.lock", "ruff==0.15.0 --hash=sha256:abc\n"),
+            ):
+                (current / name).write_text(body, encoding="utf-8")
+            save(
+                current / "snapshot.json",
+                {
+                    "lane": "linux",
+                    "locks": {
+                        name: digest(current / name)
+                        for name in ("npm-tools.lock", "pypi-wheels.lock")
+                    },
+                },
+            )
+            self.assertEqual(
+                set(load(current, "linux")["locks"]),
+                {"npm-tools.lock", "pypi-wheels.lock"},
+            )
+
+            legacy = root / "legacy"
+            legacy.mkdir()
+            for name, body in (
+                ("package-lock.json", '{"lockfileVersion": 3}\n'),
+                ("requirements.txt", "ruff==0.15.0 --hash=sha256:abc\n"),
+            ):
+                (legacy / name).write_text(body, encoding="utf-8")
+            save(
+                legacy / "snapshot.json",
+                {
+                    "lane": "linux",
+                    "locks": {
+                        name: digest(legacy / name)
+                        for name in ("package-lock.json", "requirements.txt")
+                    },
+                },
+            )
+            with self.assertRaisesRegex(ValueError, "Incomplete package locks"):
+                load(legacy, "linux")
+            self.assertEqual(
+                set(load(legacy, "linux", allow_legacy=True)["locks"]),
+                {"package-lock.json", "requirements.txt"},
+            )
+            from release_gate import BASE
+
+            self.assertEqual(
+                set(load(BASE / "linux", "linux")["locks"]),
+                {"npm-tools.lock", "pypi-wheels.lock"},
+            )
+
     def test_normalization(self):
         """Keep line numbers, source IDs and messages while removing volatile values."""
         work = Path("scratch") / "probe"
