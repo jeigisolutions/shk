@@ -1,6 +1,6 @@
 # Supported tools and verified versions
 
-SHK v0.2.0 supports the commands below. Prefix a command with `shk`, or [configure your coding agent](../README.md#work-in-your-agent) to do it automatically.
+SHK v0.2.1 supports the commands below. Prefix a command with `shk`, or [configure your coding agent](../README.md#work-in-your-agent) to do it automatically.
 
 The verified versions come from the reviewed [Linux](../tests/compat/baselines/linux/snapshot.json), [macOS](../tests/compat/baselines/macos/snapshot.json) and [Windows](../tests/compat/baselines/windows/snapshot.json) release snapshots. Each row identifies the platform on which that version was exercised. A verified version is an exact test point. Minimum requirements are stated separately where established.
 
@@ -29,7 +29,7 @@ The verified versions come from the reviewed [Linux](../tests/compat/baselines/l
 
 | Tool | Supported commands | Verified version | Tested platform | Requirements and limitations |
 |---|---|---|---|---|
-| cargo-nextest | `cargo nextest run` | 0.9.154 | Linux | Nextest summaries and test failures. Install the plugin separately from the Rust toolchain. |
+| cargo-nextest | `cargo nextest run` | 0.9.155 | Linux | Nextest summaries and test failures. Install the plugin separately from the Rust toolchain. |
 | cargo-deny | `cargo deny check` | 0.22.3 | Linux | Reads JSON diagnostics. Install the plugin separately from the Rust toolchain. |
 | CTest | `ctest` | 4.5.2 | Linux | Reads a private JUnit report. Supports `--test-dir`, `--output-on-failure`, `-R` and `-j`. Failed tests retain their full report output. Unknown and short results stay native. [1] |
 | golangci-lint | `golangci-lint run` | 2.16.0 | Linux | Requires the v2 CLI. Grouped JSON retains issue locations and suggested fixes. Clean and short reports stay native. [1] |

@@ -577,10 +577,10 @@
       "version": "0.22.3"
     },
     "cargo-nextest": {
-      "sha256": "4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31",
+      "sha256": "57a03a92e0777006803c182d1008645f63970ee1a6ccba205f06ae9971d3ded3",
       "source": "https://api.github.com/repos/nextest-rs/nextest/releases/latest",
-      "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz",
-      "version": "0.9.154"
+      "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.155/cargo-nextest-0.9.155-x86_64-unknown-linux-gnu.tar.gz",
+      "version": "0.9.155"
     },
     "cmake": {
       "sha256": "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a",
